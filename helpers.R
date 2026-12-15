@@ -212,7 +212,9 @@ check <- function(condition, id, statement, value = NA, expected = NA, soft = FA
 ## ----------------------------------------------------------------------------
 check_expected <- function(key, value, id, statement = NULL) {
   row <- EXPECTED[EXPECTED$key == key, ]
-  if (nrow(row) != 1) stop("check_expected: '", key, "' is not a key in expected_values.csv (or is there twice)")
+  if (nrow(row) != 1) stop("check_expected: '", key, "' is not a key in expected_values.csv (or is there twice).",
+                           "\n  If expected_values.csv came with a newer script, put it in ", CODE_DIR,
+                           " and run this script again from its start (start_script() reads it again).", call. = FALSE)
   value <- as.numeric(value)
   close_enough <- length(value) == 1 && !is.na(value) && abs(value - row$value) <= row$tolerance
   if (is.null(statement)) statement <- row$meaning
@@ -479,6 +481,13 @@ review_points_saved <- function() {
 ## ----------------------------------------------------------------------------
 start_script <- function(script_name) {
   if (!exists("WORK_DIR")) stop("Run 01_setup.R first: it sets the folders and loads the tools.", call. = FALSE)
+  ## expected_values.csv is read again at the start of every script, so a copy just put in
+  ## CODE_DIR counts at once (01_setup.R reads it first, and checks it: L1-IN-01, L1-IN-02)
+  if (file.exists(file.path(CODE_DIR, "expected_values.csv"))) {
+    expected <- read.csv(file.path(CODE_DIR, "expected_values.csv"), stringsAsFactors = FALSE)
+    expected$hard <- as.logical(expected$hard)
+    EXPECTED <<- expected
+  }
 
   script_file <- file.path(CODE_DIR, paste0(script_name, ".R"))
   if (!file.exists(script_file)) stop("No such script: ", script_file, call. = FALSE)
