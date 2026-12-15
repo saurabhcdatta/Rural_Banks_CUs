@@ -8,7 +8,12 @@
 ##   panel quarter that 01 sets), whenever the input inventory (01, M0.7) lists missing
 ##   branch, FOICU, ATM or SOD files -- for example when a new quarter arrives.
 ##   It is NOT part of the build chain: it only puts raw files in place, and it
-##   skips every file that is already there, so it is safe to run again.
+##   never overwrites a file that is already there (a quarter whose branch file
+##   is there but whose FOICU file is not gets only its FOICU file), so it is
+##   safe to run again.
+##   TIME: the first run on a new study folder fetches up to 99 ZIPs (several
+##   GB) and asks the FDIC API one state and year at a time: allow an hour or
+##   more. R is busy until each block finishes.
 ##
 ## R0.1  NCUA quarterly ZIPs -> branch_YYYYQn.txt (2010Q3 on), foicu_YYYYQn.txt
 ##       (FOICU_FIRST_QUARTER on: 2000Q2 in Version 2.0, June and December only
@@ -71,21 +76,24 @@ for (i in seq_len(nrow(quarters_wanted))) {
   branch_inside <- files_inside[grepl("credit.?union.?branch.?information.*\\.txt$", files_inside, ignore.case = TRUE)][1]
   foicu_inside  <- files_inside[grepl("foicu\\.txt$", files_inside, ignore.case = TRUE)][1]
   atm_inside    <- files_inside[grepl("atm.?locations.*\\.txt$", files_inside, ignore.case = TRUE)][1]
+  had_branch <- file.exists(branch_out)                               # a file already there is never overwritten:
+  had_foicu  <- file.exists(foicu_out)                                # only the missing tables come out of the ZIP
+  had_atm    <- file.exists(atm_out)
   scratch <- tempfile()
   dir.create(scratch)
-  if (!is.na(branch_inside)) { unzip(zip_file, files = branch_inside, exdir = scratch, junkpaths = TRUE); file.copy(file.path(scratch, basename(branch_inside)), branch_out, overwrite = TRUE) }
-  if (!is.na(foicu_inside))  { unzip(zip_file, files = foicu_inside,  exdir = scratch, junkpaths = TRUE); file.copy(file.path(scratch, basename(foicu_inside)),  foicu_out,  overwrite = TRUE) }
-  if (!is.na(atm_inside))    { unzip(zip_file, files = atm_inside,    exdir = scratch, junkpaths = TRUE); file.copy(file.path(scratch, basename(atm_inside)),    atm_out,    overwrite = TRUE) }
+  if (!is.na(branch_inside) && !had_branch) { unzip(zip_file, files = branch_inside, exdir = scratch, junkpaths = TRUE); file.copy(file.path(scratch, basename(branch_inside)), branch_out) }
+  if (!is.na(foicu_inside)  && !had_foicu)  { unzip(zip_file, files = foicu_inside,  exdir = scratch, junkpaths = TRUE); file.copy(file.path(scratch, basename(foicu_inside)),  foicu_out) }
+  if (!is.na(atm_inside)    && !had_atm)    { unzip(zip_file, files = atm_inside,    exdir = scratch, junkpaths = TRUE); file.copy(file.path(scratch, basename(atm_inside)),    atm_out) }
   unlink(scratch, recursive = TRUE)
   if (from_the_web && !KEEP_NCUA_ZIPS) unlink(zip_file)               # a ZIP kept by an earlier run stays
   quarters_wanted$status[i] <- paste(
-    if (!is.na(branch_inside)) "branch" else if (branch_expected) "NO branch table" else "no branch table (none before 2010Q3)",
-    if (is.na(foicu_inside))  "NO FOICU"        else "FOICU",
-    if (!is.na(atm_inside)) "ATM" else if (atm_expected) "NO ATM table" else "no ATM table (none before 2012Q4)",
+    if (had_branch) "branch already there" else if (!is.na(branch_inside)) "branch" else if (branch_expected) "NO branch table" else "no branch table (none before 2010Q3)",
+    if (had_foicu)  "FOICU already there"  else if (!is.na(foicu_inside))  "FOICU"  else "NO FOICU",
+    if (had_atm)    "ATM already there"    else if (!is.na(atm_inside))    "ATM"    else if (atm_expected) "NO ATM table" else "no ATM table (none before 2012Q4)",
     sep = " + ")
   if (from_the_web) Sys.sleep(1)
 }
-look(quarters_wanted |> count(status), "NCUA files: what happened")                             ## LOOK -- want "already there" or "branch + FOICU + ATM" (no branch before 2010Q3, no ATM before 2012Q4)
+look(quarters_wanted |> count(status), "NCUA files: what happened")                             ## LOOK -- want no FAILED and no NO line: every table either "already there" or newly out of its ZIP (no branch before 2010Q3, no ATM before 2012Q4)
 look(quarters_wanted |> filter(grepl("FAILED|NO ", status)) |> select(tag, status, url), "quarters to fix by hand")   ## LOOK
 kept_zips <- list.files(NCUA_ZIP_DIR, pattern = "^call_report_[0-9]{4}Q[1-4]\\.zip$", full.names = TRUE)
 cat("  NCUA ZIPs kept in", NCUA_ZIP_DIR, ":", length(kept_zips), "files,", round(sum(file.size(kept_zips)) / 1e9, 2), "GB\n")   ## LOOK
@@ -132,5 +140,5 @@ for (sod_year in SOD_FIRST_YEAR:as.integer(substr(LAST_QUARTER_TO_GET, 1, 4))) {
   saveRDS(one_year[, SOD_FIELDS], saved_copy)
   sod_report <- rbind(sod_report, data.frame(year = sod_year, status = paste(fmt(nrow(one_year)), "rows saved")))
 }
-look(sod_report, "FDIC SOD years")                                                              ## LOOK
+look(sod_report, "FDIC SOD years", n = 50)                                                      ## LOOK
 cat("\nDone. Run 01_setup.R again to see the inventory, then go on with 02_counties.R.\n")
