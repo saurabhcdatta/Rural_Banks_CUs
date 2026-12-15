@@ -1,0 +1,91 @@
+key,value,tolerance,hard,meaning,source
+rural_counties_2024,1556,0,TRUE,rural counties in the 50 states + DC (2024 codes),ERS table / handoff
+rural_status_changes,169,0,FALSE,counties (50 states + DC) whose rural status differs between the 2013 and 2024 codes,handoff 1 Oct
+rural_lost_2013_to_2024,109,0,FALSE,counties rural on the 2013 codes but not on the 2024 codes,v1 Part 2
+rural_gained_2013_to_2024,60,0,FALSE,counties rural on the 2024 codes but not on the 2013 codes,v1 Part 2
+rural_pop2020_millions,26.1,0.2,FALSE,2020 population of the rural counties (millions),v1 RQ9 (12.10m = 46.4%)
+cus_2026Q1,4250,0,TRUE,credit unions at 2026Q1 (types 1 and 2; every size),v1 RQ10
+cus_2026Q1_type1,2672,0,TRUE,federal credit unions (type 1) at 2026Q1,v1 Part 2
+cus_2026Q1_type2,1578,0,TRUE,federally insured state credit unions (type 2) at 2026Q1,v1 Part 2
+type3_2026Q1,86,0,FALSE,privately insured (type 3) credit unions in the raw panel at 2026Q1 (removed by the gate),v1 7 Oct
+type3_rural_2026Q1,5,0,FALSE,of them in rural counties (the five inside the withdrawn 468),v1 7 Oct
+est_sample_cus_2026Q1,4118,0,TRUE,credit unions with assets of $1m or more at 2026Q1,v1 RQ10 notes
+rural_cus_2026Q1_all,474,0,TRUE,rural credit unions at 2026Q1 -- every size (the institution count),v1 4 Oct
+rural_cus_2026Q1_states,467,0,TRUE,rural credit unions at 2026Q1 in the 50 states + DC -- every size,v1 4 Oct
+rural_cus_2026Q1_territories,7,0,TRUE,rural credit unions at 2026Q1 in the territories (5 Virgin Islands + 2 Guam),v1 4 Oct
+rural_cus_2026Q1_vi,5,0,TRUE,rural credit unions at 2026Q1 in the US Virgin Islands,v1 Part 2
+rural_cus_2026Q1_guam,2,0,TRUE,rural credit unions at 2026Q1 in Guam,v1 Part 2
+rural_cus_2026Q1_est,463,0,TRUE,rural credit unions at 2026Q1 with assets of $1m or more (the 7 Oct list),7 Oct export
+rural_cus_2026Q1_est_states,456,0,TRUE,of the 463: in the 50 states + DC,v1 map 1
+rural_cus_2026Q1_small,11,0,TRUE,rural credit unions at 2026Q1 under $1m,v1 4 Oct
+rural_hq_counties_2026Q1_est,316,0,FALSE,rural counties holding the headquarters of the 456 (states),v1 map 1
+rural13_cus_2026Q1_all,496,0,FALSE,rural credit unions at 2026Q1 on the 2013 codes -- every size,v1 4 Oct
+rural13_cus_2026Q1_est,484,0,FALSE,rural credit unions at 2026Q1 on the 2013 codes -- $1m or more,v1 RQ10
+rural_both_vintages_2026Q1_est,437,0,FALSE,rural on both vintages at 2026Q1 -- $1m or more,v1 RQ10
+rural13_only_2026Q1_est,47,0,FALSE,rural on the 2013 codes only at 2026Q1 -- $1m or more,v1 RQ10
+rural_est_2020Q1,565,0,FALSE,rural credit unions with $1m or more at 2020Q1 (after the county-code fill),v1 Part 2 (fill check)
+rural_est_2022Q1,549,0,FALSE,rural credit unions with $1m or more at 2022Q1 (after the county-code fill),v1 Part 2 (fill check)
+county0_rows_before_fill,400,60,FALSE,rows with county code 0 or blank before the fill (about 100 CUs x 4 quarters),v1 Part 2
+county0_cus_2020Q2_2021Q1,100,15,FALSE,credit unions with county code 0 in 2020Q2-2021Q1,v1 Part 2
+county0_rural_cus_2020Q2_2021Q1,30,8,FALSE,of them rural once filled,v1 Part 2
+county0_rows_after_fill,0,0,FALSE,rows still without a county after the fill,v1 Part 2
+cus_2000Q4,10316,0,FALSE,credit unions at 2000Q4 (Version 2.0 only),v1 RQ10
+cus_2001Q4,9984,0,FALSE,credit unions at 2001Q4 (Version 2.0 only),v1 RQ10
+cus_2002Q4,9688,0,FALSE,credit unions at 2002Q4 (Version 2.0 only),v1 RQ10
+cus_2003Q4,9369,0,FALSE,credit unions at 2003Q4 (Version 2.0 only),v1 RQ10
+cus_2004Q4,9014,0,FALSE,credit unions at 2004Q4 (Version 2.0 only),v1 RQ10
+cus_2005Q4,8695,0,FALSE,credit unions at 2005Q4 (Version 2.0 only),v1 RQ10
+cus_2006Q4,8362,0,FALSE,credit unions at 2006Q4 (Version 2.0 only),v1 RQ10
+cus_2007Q4,8101,0,FALSE,credit unions at 2007Q4 (Version 2.0 only),v1 RQ10
+cus_2008Q4,7806,0,FALSE,credit unions at 2008Q4 (Version 2.0 only),v1 RQ10
+cus_2009Q4,7554,0,FALSE,credit unions at 2009Q4 (Version 2.0 only),v1 RQ10
+cus_2010Q4,7339,0,FALSE,credit unions at 2010Q4,v1 RQ10
+cus_2011Q4,7094,0,FALSE,credit unions at 2011Q4,v1 RQ10
+cus_2012Q4,6819,0,FALSE,credit unions at 2012Q4,v1 RQ10
+cus_2013Q4,6554,0,FALSE,credit unions at 2013Q4,v1 RQ10
+cus_2014Q4,6273,0,FALSE,credit unions at 2014Q4,v1 RQ10
+cus_2015Q4,6021,0,FALSE,credit unions at 2015Q4,v1 RQ10
+cus_2016Q4,5785,0,FALSE,credit unions at 2016Q4,v1 RQ10
+cus_2017Q4,5573,0,FALSE,credit unions at 2017Q4,v1 RQ10
+cus_2018Q4,5375,0,FALSE,credit unions at 2018Q4,v1 RQ10
+cus_2019Q4,5236,0,FALSE,credit unions at 2019Q4,v1 RQ10
+cus_2020Q4,5099,0,FALSE,credit unions at 2020Q4,v1 RQ10
+cus_2021Q4,4942,0,FALSE,credit unions at 2021Q4,v1 RQ10
+cus_2022Q4,4760,0,FALSE,credit unions at 2022Q4,v1 RQ10
+cus_2023Q4,4604,0,FALSE,credit unions at 2023Q4,v1 RQ10
+cus_2024Q4,4455,0,FALSE,credit unions at 2024Q4,v1 RQ10
+cus_2025Q4,4287,0,FALSE,credit unions at 2025Q4,v1 RQ10
+rural_entrants,27,0,FALSE,rural credit unions (every size) that first report after 2010Q1 up to 2026Q1,v1 RQ7
+rural_startups,4,0,FALSE,of them genuine start-ups (opened no earlier than the year before the first report),v1 RQ7
+rural_conversions,22,0,FALSE,of them charter conversions (same state; predecessor's last report <= 3 quarters before; assets within 25%),v1 RQ7
+rural_unexplained,1,0,FALSE,of them unexplained (Wayne County IN; first report 2020),v1 RQ7
+national_conversion_pairs,231,0,FALSE,conversion pairs nationally (entrant matched to a predecessor),v1 RQ7
+national_conversion_same_county,217,0,FALSE,of them in the same county,v1 RQ7
+rural_exits_2011_2025,293,0,FALSE,rural credit unions (every size) whose last report falls in 2011-2025,v1 RQ7
+offices_est_2013Q1,20801,104,FALSE,offices of credit unions with $1m or more at 2013Q1 (placed in a county),v1 RQ9
+offices_est_2026Q1,22233,111,FALSE,offices of credit unions with $1m or more at 2026Q1 (placed in a county),v1 RQ9
+rural_offices_est_2013Q1,1770,18,FALSE,offices in rural counties at 2013Q1 ($1m or more),v1 RQ9
+rural_offices_est_2026Q1,1933,19,FALSE,offices in rural counties at 2026Q1 ($1m or more),v1 RQ9
+rural_hq_offices_est_2013Q1,628,6,FALSE,headquarters offices in rural counties at 2013Q1 ($1m or more),v1 RQ9
+rural_hq_offices_est_2026Q1,454,5,FALSE,headquarters offices in rural counties at 2026Q1 ($1m or more),v1 RQ9
+rural_branches_est_2013Q1,1142,11,FALSE,branch offices in rural counties at 2013Q1 ($1m or more),v1 RQ9
+rural_branches_est_2026Q1,1479,15,FALSE,branch offices in rural counties at 2026Q1 ($1m or more),v1 RQ9
+rural_counties_with_office_est_2013Q1,763,3,FALSE,rural counties with at least one office at 2013Q1 ($1m or more),v1 RQ9
+rural_counties_with_office_est_2026Q1,796,3,FALSE,rural counties with at least one office at 2026Q1 ($1m or more),v1 RQ9
+offices_unplaced_2026Q1,5,5,FALSE,offices that could not be placed in a county at 2026Q1,v1 RQ9
+rural_far10_pct_2013Q1,46.4,0.5,FALSE,% of rural residents more than 10 miles from an office at 2013Q1,v1 RQ9
+rural_far10_pct_2026Q1,44.7,0.5,FALSE,% of rural residents more than 10 miles from an office at 2026Q1,v1 RQ9
+rural_far10_millions_2026Q1,11.68,0.15,FALSE,rural residents more than 10 miles from an office at 2026Q1 (millions),v1 RQ9
+rural_mean_miles_2013Q1,12.5,0.3,FALSE,average miles from a rural resident to the nearest office at 2013Q1,v1 RQ9
+rural_mean_miles_2026Q1,12.0,0.3,FALSE,average miles from a rural resident to the nearest office at 2026Q1,v1 RQ9
+nonrural_far10_pct_2026Q1,4,1,FALSE,% of non-rural residents more than 10 miles from an office at 2026Q1,v1 RQ9
+rural_counties_no_office_2026Q1,760,3,FALSE,rural counties with no office of their own at 2026Q1,v1 RQ9
+rural_counties_office_next_door_2026Q1,695,3,FALSE,of them with an office in a neighbouring county,v1 RQ9
+rural_counties_none_nearby_2026Q1,65,3,FALSE,of them with no office in or next to them,v1 RQ9
+farm_loans_2026Q1_billions,4.29,0.05,FALSE,farm loans of all credit unions at 2026Q1 ($ billions; AgLending 042A9),v1 RQ6
+rural_counties_mostly_far10_2026Q1,885,25,FALSE,rural counties where more than half the residents live over 10 miles from an office ($1m+ credit unions) at 2026Q1,v1 maps Sep 2026 (before the type-3 fix)
+rural_counties_mean_over20_2026Q1,459,25,FALSE,rural counties whose average resident lives over 20 miles from an office ($1m+ credit unions) at 2026Q1,v1 maps Sep 2026 (before the type-3 fix)
+rural_residents_mean_over20_2026Q1_millions,3.9,0.3,FALSE,residents of those counties (millions),v1 maps Sep 2026 (before the type-3 fix)
+branch_file_rows_2026Q1,22829,0,FALSE,rows in NCUA's 2026Q1 branch file (every credit union and site; abroad included),public NCUA file checked 8 Dec 2026
+atm_file_rows_2026Q1,17588,0,FALSE,rows in NCUA's 2026Q1 ATM Locations file (every credit union; abroad included),public NCUA file checked 8 Dec 2026
+atm_rows_at_offices_2026Q1,16606,0,FALSE,rows of the 2026Q1 ATM file that are offices of the branch file (same CU_NUMBER and SiteId),public NCUA file checked 8 Dec 2026

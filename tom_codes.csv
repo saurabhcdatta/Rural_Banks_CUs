@@ -1,0 +1,37 @@
+code,label,group,occupational,source,confirmed
+0,Community,community,FALSE,"Callahan & Associates and CU Collaborate guides to NCUA's TOM_CODE (FOICU); confirm against NCUA",FALSE
+66,Community - rural district,community,FALSE,same,FALSE
+77,Community - CBSA(+) adjacent,community,FALSE,same,FALSE
+1,Associational - faith-based,associational,FALSE,same,FALSE
+2,Associational - fraternal,associational,FALSE,same,FALSE
+3,Associational - other than faith-based or fraternal,associational,FALSE,same,FALSE
+4,Educational,single common bond (occupational),TRUE,same,FALSE
+5,Military,single common bond (occupational),TRUE,same,FALSE
+6,"Federal, state, local government",single common bond (occupational),TRUE,same,FALSE
+10,Manufacturing - chemicals,single common bond (occupational),TRUE,same,FALSE
+11,Manufacturing - petroleum refining,single common bond (occupational),TRUE,same,FALSE
+12,Manufacturing - primary and fabricated metals,single common bond (occupational),TRUE,same,FALSE
+13,Manufacturing - machinery,single common bond (occupational),TRUE,same,FALSE
+14,Manufacturing - transportation equipment,single common bond (occupational),TRUE,same,FALSE
+15,Manufacturing - all other,single common bond (occupational),TRUE,same,FALSE
+20,"Service - finance, insurance, real estate, trade",single common bond (occupational),TRUE,same,FALSE
+21,Service - health care,single common bond (occupational),TRUE,same,FALSE
+22,Service - transportation,single common bond (occupational),TRUE,same,FALSE
+23,Service - communications and utilities,single common bond (occupational),TRUE,same,FALSE
+24,Single common bond - other,single common bond (occupational),TRUE,same,FALSE
+34,Multiple common bond - primarily educational,multiple common bond (occupational),TRUE,same,FALSE
+35,Multiple common bond - primarily military,multiple common bond (occupational),TRUE,same,FALSE
+36,"Multiple common bond - primarily federal, state, local government",multiple common bond (occupational),TRUE,same,FALSE
+40,Multiple common bond - primarily chemical,multiple common bond (occupational),TRUE,same,FALSE
+41,Multiple common bond - primarily petroleum refining,multiple common bond (occupational),TRUE,same,FALSE
+42,Multiple common bond - primarily primary and fabricated metals,multiple common bond (occupational),TRUE,same,FALSE
+43,Multiple common bond - primarily machinery,multiple common bond (occupational),TRUE,same,FALSE
+44,Multiple common bond - primarily transportation equipment,multiple common bond (occupational),TRUE,same,FALSE
+49,Multiple common bond - primarily other manufacturing,multiple common bond (occupational),TRUE,same,FALSE
+50,"Multiple common bond - primarily finance, insurance, real estate, trade",multiple common bond (occupational),TRUE,same,FALSE
+51,Multiple common bond - primarily health care,multiple common bond (occupational),TRUE,same,FALSE
+52,Multiple common bond - primarily transportation,multiple common bond (occupational),TRUE,same,FALSE
+53,Multiple common bond - primarily communications and utilities,multiple common bond (occupational),TRUE,same,FALSE
+54,Multiple common bond - primarily faith based,multiple common bond (occupational),TRUE,same,FALSE
+98,Multiple common bond - other,multiple common bond (occupational),TRUE,same,FALSE
+99,State charter (field of membership not coded by NCUA),state charter (not coded),NA,same,FALSE

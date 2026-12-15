@@ -1,0 +1,38 @@
+name,label,table,numerator,denominator,scale,year,added,used_by
+acs_population,Total population (ACS estimate; cross-check against the Census population estimates),B01003,B01003_001E,,1,2024,2026-10-08 OCE,all
+acs_broadband_pct,Households with a broadband subscription (percent of households),B28002,B28002_004E,B28002_001E,100,2024,2026-10-08 OCE,Q8 maps; Q4 (can online banking substitute for an office)
+acs_no_internet_pct,Households with no internet access (percent of households),B28002,B28002_013E,B28002_001E,100,2024,2026-10-08 OCE,Q8 maps
+acs_computer_pct,Households with one or more computing devices (percent of households),B28001,B28001_002E,B28001_001E,100,2024,2026-10-20 OCE,Q8 maps; Q4
+acs_median_age,Median age (years),B01002,B01002_001E,,1,2024,2026-10-08 OCE,Q8 maps; Q12 demography
+acs_age65plus_pct,Population aged 65 and over (percent of population),B01001,B01001_020E+B01001_021E+B01001_022E+B01001_023E+B01001_024E+B01001_025E+B01001_044E+B01001_045E+B01001_046E+B01001_047E+B01001_048E+B01001_049E,B01001_001E,100,2024,2026-10-08 OCE,Q8 maps; Q12 demography
+acs_age18_34_pct,Population aged 18 to 34 (percent of population; young adults who stay or leave),B01001,B01001_007E+B01001_008E+B01001_009E+B01001_010E+B01001_011E+B01001_012E+B01001_031E+B01001_032E+B01001_033E+B01001_034E+B01001_035E+B01001_036E,B01001_001E,100,2024,2026-10-20 OCE,Q12 demography; Q14 de novo survival (future members)
+acs_no_vehicle_pct,Households with no vehicle available (percent of households),B08201,B08201_002E,B08201_001E,100,2024,2026-10-08 OCE,Q8 maps (distance matters more without a car)
+acs_work_from_home_pct,Workers 16+ who work from home (percent of workers),B08301,B08301_021E,B08301_001E,100,2024,2026-10-20 OCE,Q12 exurban growth
+acs_poverty_pct,Persons below the poverty line (percent of persons for whom poverty is determined),B17001,B17001_002E,B17001_001E,100,2024,2026-10-08 OCE,Q8 maps; Q4; LID context
+acs_below_200pct_poverty_pct,Persons below 200 percent of the poverty line (percent),C17002,C17002_002E+C17002_003E+C17002_004E+C17002_005E+C17002_006E+C17002_007E,C17002_001E,100,2024,2026-10-20 OCE,Q4 low-income designation context; Q14
+acs_snap_households_pct,Households receiving SNAP / food stamps (percent of households),B22010,B22010_002E,B22010_001E,100,2024,2026-10-20 OCE,Q8 maps; Q4
+acs_median_hh_income,Median household income (dollars),B19013,B19013_001E,,1,2024,2026-10-08 OCE,Q1 controls; Q4; Q14
+acs_per_capita_income,Per capita income (dollars),B19301,B19301_001E,,1,2024,2026-10-20 OCE,Q1 controls; Q4 (deposit base)
+acs_gini,Gini index of income inequality (0 = perfect equality; 1 = one household has everything),B19083,B19083_001E,,1,2024,2026-10-20 OCE,Q4; Q14; report context on income inequality
+acs_unemployment_pct,Unemployment rate (unemployed as percent of the civilian labour force),B23025,B23025_005E,B23025_003E,100,2024,2026-10-08 OCE,Q1 controls; Q2 exits; Q14
+acs_labor_force_participation_pct,Population 16+ in the labour force (percent),B23025,B23025_002E,B23025_001E,100,2024,2026-10-20 OCE,Q4 (deposit and loan demand); Q14
+acs_ag_mining_employment_pct,Civilian employed 16+ in agriculture forestry fishing hunting and mining (percent),C24050,C24050_002E,C24050_001E,100,2024,2026-10-20 OCE,Q6 loan-book composition; farming-dependent counties
+acs_no_hs_diploma_pct,Population 25 and over without a high-school diploma (percent),B15003,B15003_002E+B15003_003E+B15003_004E+B15003_005E+B15003_006E+B15003_007E+B15003_008E+B15003_009E+B15003_010E+B15003_011E+B15003_012E+B15003_013E+B15003_014E+B15003_015E+B15003_016E,B15003_001E,100,2024,2026-10-08 OCE,Q8 maps; Q14
+acs_bachelors_plus_pct,Population 25 and over with a bachelor's degree or higher (percent),B15003,B15003_022E+B15003_023E+B15003_024E+B15003_025E,B15003_001E,100,2024,2026-10-20 OCE,Q12 exurban growth; Q14
+acs_hispanic_pct,Hispanic or Latino population (percent),B03003,B03003_003E,B03003_001E,100,2024,2026-10-20 OCE,MDI context; Q10 mortgage access
+acs_black_pct,Black or African American alone (percent of population),B02001,B02001_003E,B02001_001E,100,2024,2026-10-20 OCE,MDI context; Q10 mortgage access
+acs_native_american_pct,American Indian and Alaska Native alone (percent of population),B02001,B02001_004E,B02001_001E,100,2024,2026-10-20 OCE,Q8 (tribal-area rural counties); MDI context
+acs_disability_pct,Civilian noninstitutionalized population with a disability (percent; twelve 'with a disability' cells of B18101 by sex and age),B18101,B18101_004E+B18101_007E+B18101_010E+B18101_013E+B18101_016E+B18101_019E+B18101_023E+B18101_026E+B18101_029E+B18101_032E+B18101_035E+B18101_038E,B18101_001E,100,2024,2026-10-20 OCE,Q8 (who is hurt most by distance)
+acs_housing_units,Housing units (count),B25001,B25001_001E,,1,2024,2026-10-08 OCE,Q10
+acs_owner_occupied_pct,Owner-occupied share of occupied housing units (percent),B25003,B25003_002E,B25003_001E,100,2024,2026-10-08 OCE,Q10 mortgage access
+acs_vacant_units_pct,Vacant housing units (percent of all housing units),B25002,B25002_003E,B25002_001E,100,2024,2026-10-20 OCE,Q12 population loss; Q10
+acs_mobile_home_pct,Mobile homes (percent of all housing units; manufactured housing is financed differently),B25024,B25024_010E,B25024_001E,100,2024,2026-10-20 OCE,Q10 mortgage access; Q11 appraisals
+acs_median_home_value,Median value of owner-occupied housing units (dollars),B25077,B25077_001E,,1,2024,2026-10-20 OCE,Q10; Q11 appraisals (the $400k rural exemption)
+acs_median_gross_rent,Median gross rent (dollars),B25064,B25064_001E,,1,2024,2026-10-20 OCE,Q10
+acs_rent_burden_pct,Renter households paying 30 percent or more of income in rent (percent of renters with a computed ratio),B25070,B25070_007E+B25070_008E+B25070_009E+B25070_010E,B25070_002E+B25070_003E+B25070_004E+B25070_005E+B25070_006E+B25070_007E+B25070_008E+B25070_009E+B25070_010E,100,2024,2026-10-20 OCE,Q4; Q10
+acs_aian_any_pct,American Indian and Alaska Native alone or in combination with other races (percent of population: the wider count of tribal population),B02010,B02010_001E,B01003_001E,100,2024,2026-12-14 OCE (v2.0),field feedback 4 Dec: tribal population (Q8 access; Q16 exits; MDI context)
+acs_aian_population,American Indian and Alaska Native alone (count of residents),B02001,B02001_004E,,1,2024,2026-12-14 OCE (v2.0),field feedback 4 Dec: tribal population (counts for maps and totals)
+acs_aian_any_population,American Indian and Alaska Native alone or in combination (count of residents),B02010,B02010_001E,,1,2024,2026-12-14 OCE (v2.0),field feedback 4 Dec: tribal population
+acs_veteran_pct,Veterans (percent of the civilian population 18 and over),B21001,B21001_002E,B21001_001E,100,2024,2026-12-14 OCE (v2.0),field feedback 4 Dec: veteran population (military credit unions; Q8)
+acs_veterans,Veterans (count of civilians 18 and over),B21001,B21001_002E,,1,2024,2026-12-14 OCE (v2.0),field feedback 4 Dec: veteran population
+acs_adults_civilian,Civilian population 18 and over (count; members per adult in 11_membership.R),B21001,B21001_001E,,1,2024,2026-12-14 OCE (v2.0),Q4 penetration; members per adult resident
