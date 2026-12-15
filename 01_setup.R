@@ -213,21 +213,22 @@ check(identical(valid_potential(c(99, 100, NA, 5e4)), c(NA, 100, NA, 5e4)) &
 ## M0.5  The Call Report panel: which file ----------------------------------------
 ## WHAT: the credit-union panel comes from one of two sources, with the same
 ## column names, so nothing downstream changes:
-##   "oce"     the internal OCE panel: OCE_CallReport_YYYYMMDD.dta in DATA_DIR, the date
-##             being the quarter's last day: OCE_CallReport_20260331.dta is the 2026Q1 panel
-##   "public"  a panel built from NCUA's public quarterly ZIPs: public_panel_YYYYQn.rds
-## WHICH FILE: the one whose NAME carries the latest date (for "public", a quarter
-## counts as its last day). A file whose name carries no date -- a copy or a backup,
-## such as OCE_CallReport_backup.dta -- is listed and IGNORED. Two files with the
-## same latest date stop the script: it will not guess between them. To use a
-## different file, type its name in PANEL_FILE_NAME.
+##   "oce"     the internal OCE panel in DATA_DIR: OCE_CallReport_2026q1.dta
+##   "public"  a panel built from NCUA's public quarterly ZIPs: public_panel_2026Q1.rds
+## WHICH FILE: the one whose NAME says the latest quarter. The quarter is read from
+##   2026q1 or 2026Q1 in the name (OCE_CallReport_2026q1.dta -> 2026Q1), or else
+##   from a date written as 8 digits (OCE_CallReport_20260331.dta -> 2026Q1).
+## A file whose name says no quarter (a copy or a backup, such as
+## OCE_CallReport_backup.dta) is listed and IGNORED. Two files for the same latest
+## quarter stop the script: it will not guess between them. To use a different
+## file, type its name in PANEL_FILE_NAME.
 ## The quarter the data END in is read from the data itself in 03_callreport.R;
 ## the quarter from the name is only for the readiness list below (and 03 compares
 ## the two: L2-CR-06).
 ## CHECK: the file marked USED is the one you intend, for the quarter you mean to build.
 block("M0.5", "The Call Report panel file")
 PANEL_SOURCE    <- "oce"
-PANEL_FILE_NAME <- ""        # "" = the latest date; or type one name from the list, e.g. "OCE_CallReport_20260331.dta"
+PANEL_FILE_NAME <- ""        # "" = the latest quarter; or type one name from the list, e.g. "OCE_CallReport_2026q1.dta"
 if (PANEL_SOURCE == "oce") {
   panel_files <- list.files(DATA_DIR, pattern = "^OCE_CallReport_.*\\.dta$", full.names = TRUE)
 } else if (PANEL_SOURCE == "public") {
@@ -237,35 +238,30 @@ if (PANEL_SOURCE == "oce") {
 }
 if (length(panel_files) == 0) stop("No panel file for PANEL_SOURCE = '", PANEL_SOURCE, "' in ", DATA_DIR)
 
-## The date each file's name carries, as text "YYYYMMDD" (NA when there is none)
+## The quarter each file's name says (NA when it says none)
 panel_list <- data.frame(path = panel_files) |>
   mutate(file     = basename(path),
          size_GB  = round(file.size(path) / 1e9, 2),
-         modified = format(file.mtime(path), "%Y-%m-%d %H:%M"))
-if (PANEL_SOURCE == "oce") {
-  panel_list <- panel_list |>                       # OCE_CallReport_20260331.dta -> "20260331"
-    mutate(date_text = if_else(grepl("[0-9]{8}", file), sub("^.*?([0-9]{8}).*$", "\\1", file, perl = TRUE), NA_character_))
-} else {
-  panel_list <- panel_list |>                       # public_panel_2026Q1.rds -> "2026Q1" -> its last day "20260331"
-    mutate(quarter_text = if_else(grepl("[0-9]{4}Q[1-4]", file), sub("^.*?([0-9]{4}Q[1-4]).*$", "\\1", file, perl = TRUE), NA_character_),
-           date_text    = if_else(is.na(quarter_text), NA_character_,
-                                  paste0(substr(quarter_text, 1, 4), c("0331", "0630", "0930", "1231")[as.integer(substr(quarter_text, 6, 6))]))) |>
-    select(-quarter_text)
-}
+         modified = format(file.mtime(path), "%Y-%m-%d %H:%M"),
+         quarter_in_name = if_else(grepl("[0-9]{4}[Qq][1-4]", file),                       # "2026q1" -> "2026Q1"
+                                   toupper(sub("^.*?([0-9]{4}[Qq][1-4]).*$", "\\1", file, perl = TRUE)), NA_character_),
+         date_in_name    = as.Date(if_else(grepl("[0-9]{8}", file),                         # "20260331" -> 2026-03-31
+                                           sub("^.*?([0-9]{8}).*$", "\\1", file, perl = TRUE), NA_character_), format = "%Y%m%d"),
+         quarter_from_name = case_when(
+           !is.na(quarter_in_name) ~ quarter_in_name,
+           !is.na(date_in_name)    ~ paste0(format(date_in_name, "%Y"), "Q", (as.integer(format(date_in_name, "%m")) - 1) %/% 3 + 1),
+           TRUE                    ~ NA_character_),
+         quarter_number = label_to_index(quarter_from_name))                               # for "latest": 2026Q1 -> 8105
 
-## The date, its quarter, and which file is used
-panel_list <- panel_list |>
-  mutate(date_in_name      = as.Date(date_text, format = "%Y%m%d"),          # NA: no date in the name, or not a real date
-         quarter_from_name = if_else(is.na(date_in_name), NA_character_,
-                                     paste0(format(date_in_name, "%Y"), "Q", (as.integer(format(date_in_name, "%m")) - 1) %/% 3 + 1)))
-latest_date <- if (any(!is.na(panel_list$date_in_name))) max(panel_list$date_in_name, na.rm = TRUE) else as.Date(NA)
+## Which file is used
+latest_quarter <- if (any(!is.na(panel_list$quarter_number))) max(panel_list$quarter_number, na.rm = TRUE) else NA
 panel_list <- panel_list |>
   mutate(note = case_when(PANEL_FILE_NAME != "" & file == PANEL_FILE_NAME ~ "USED (typed in PANEL_FILE_NAME)",
                           PANEL_FILE_NAME != ""                            ~ "not used",
-                          is.na(date_in_name)                              ~ "IGNORED: no date in the name",
-                          date_in_name == latest_date                      ~ "USED (the latest date)",
+                          is.na(quarter_number)                            ~ "IGNORED: the name says no quarter",
+                          quarter_number == latest_quarter                 ~ "USED (the latest quarter)",
                           TRUE                                             ~ "older"))
-look(panel_list |> select(file, size_GB, modified, date_in_name, quarter_from_name, note),
+look(panel_list |> select(file, size_GB, modified, quarter_from_name, note),
      paste("panel files found in", DATA_DIR))                                                      ## LOOK
 used_row <- which(startsWith(panel_list$note, "USED"))
 if (PANEL_FILE_NAME != "" && length(used_row) == 0) {
@@ -273,18 +269,18 @@ if (PANEL_FILE_NAME != "" && length(used_row) == 0) {
        "\n  Type a name from the list above exactly (with its .dta or .rds), or set PANEL_FILE_NAME <- \"\".", call. = FALSE)
 }
 if (length(used_row) == 0) {
-  stop("No panel file name in ", DATA_DIR, " carries a date (the list above).",
-       if (PANEL_SOURCE == "oce") "\n  Rename the panel you mean to use OCE_CallReport_YYYYMMDD.dta with the quarter's last day,\n  e.g. OCE_CallReport_20260331.dta for the 2026Q1 panel; then run M0.5 again."
-       else "\n  Rename it public_panel_YYYYQn.rds, e.g. public_panel_2026Q1.rds; then run M0.5 again.", call. = FALSE)
+  stop("No panel file name in ", DATA_DIR, " says which quarter it holds (the list above).",
+       "\n  Put the quarter in the name, as in ", if (PANEL_SOURCE == "oce") "OCE_CallReport_2026q1.dta" else "public_panel_2026Q1.rds",
+       "; then run M0.5 again.", call. = FALSE)
 }
 if (length(used_row) > 1) {
-  stop("These panel files carry the same latest date, and the build will not guess between them:\n    ",
+  stop("These panel files are for the same quarter, and the build will not guess between them:\n    ",
        paste(panel_list$file[used_row], collapse = "\n    "),
        "\n  Keep one: move the others out of ", DATA_DIR, ", or type the one to use in PANEL_FILE_NAME.", call. = FALSE)
 }
 if (is.na(panel_list$quarter_from_name[used_row])) {
-  stop("The file typed in PANEL_FILE_NAME carries no date in its name, so the quarter it holds is not known here.",
-       "\n  Rename it OCE_CallReport_YYYYMMDD.dta with the quarter's last day (e.g. OCE_CallReport_20260331.dta for 2026Q1).", call. = FALSE)
+  stop("The file typed in PANEL_FILE_NAME does not say which quarter it holds.",
+       "\n  Put the quarter in its name, as in OCE_CallReport_2026q1.dta; then run M0.5 again.", call. = FALSE)
 }
 PANEL_FILE          <- panel_list$path[used_row]
 PANEL_QUARTER_GUESS <- panel_list$quarter_from_name[used_row]
@@ -293,7 +289,7 @@ cat("  using:", basename(PANEL_FILE), "| quarter from the file name:", PANEL_QUA
 review("R01-01", "The panel file this build reads",
        data.frame(file = basename(PANEL_FILE), source = PANEL_SOURCE, size_GB = round(file.size(PANEL_FILE) / 1e9, 3),
                   modified = format(file.mtime(PANEL_FILE), "%Y-%m-%d %H:%M"), quarter_from_name = PANEL_QUARTER_GUESS),
-       "the OCE panel for the quarter you mean to build (the date in its name is that quarter's last day: 20260331 for 2026Q1); size about 4.8 GB (4.76 GB for the 2026Q1 file; a newer quarter a little larger)")
+       "the OCE panel for the quarter you mean to build (OCE_CallReport_2026q1.dta for 2026Q1); size about 4.9 GB (4.88 GB for the 2026Q1 file; a newer quarter a little larger)")
 check(file.size(PANEL_FILE) > if (PANEL_SOURCE == "oce") 1e9 else 1e8, "L1-IN-16",
       "the panel looks like a full file (OCE panel over 1 GB; public over 100 MB) -- 03 checks the counts themselves",
       paste(round(file.size(PANEL_FILE) / 1e9, 2), "GB"), soft = TRUE)

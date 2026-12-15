@@ -13,8 +13,8 @@
 ##
 ## WHAT IT DOES
 ##   Creates the new folder's data folders and COPIES:
-##     data/                 the OCE panel whose name carries the latest date
-##                           (OCE_CallReport_YYYYMMDD.dta, about 4.8 GB)
+##     data/                 the OCE panel whose name says the latest quarter
+##                           (OCE_CallReport_2026q1.dta, about 4.9 GB)
 ##                           and the Stata FIPS crosswalk (CORE: never substitute it)
 ##     data/reference/       the 7 Oct list of the 463 (legacy_rural_cus_2026Q1.csv)
 ##     data/raw/             the ERS and Census files that 02-07 read
@@ -60,25 +60,33 @@ print(data.frame(folder = c("old", "new"), path = c(OLD_ROOT, NEW_ROOT), exists 
 
 ## C0.2  What to copy ---------------------------------------------------------------------
 ## WHAT: one line per file: where it sits in the old folder (from) and where it
-## goes (to). Of the OCE panels, only the one whose NAME carries the latest date
-## is copied (the one 01_setup.R will use); a name with no date -- a copy or a
-## backup -- is never copied. (Two panels with the same latest date are both
-## copied; 01_setup.R then asks you to keep one.)
+## goes (to). Of the OCE panels, only the one whose NAME says the latest quarter
+## is copied (the one 01_setup.R will use). The quarter is read as 01 reads it:
+## 2026q1 or 2026Q1 in the name, or else a date written as 8 digits (20260331).
+## A name that says no quarter -- a copy or a backup -- is never copied. (Two
+## panels for the same latest quarter are both copied; 01_setup.R then asks you
+## to keep one.)
 ## A file the old folder lacks still gets a line, so C0.4 can name it.
-## CHECK: the panel marked TO COPY is the one you mean (OCE_CallReport_20260331.dta
+## CHECK: the panel marked TO COPY is the one you mean (OCE_CallReport_2026q1.dta
 ## for 2026Q1); the number of lines of each kind looks right (about 64 branch,
 ## 64 FOICU and 55 ATM files; one SOD file a year).
 old_panels <- data.frame(file = list.files(OLD_DATA, pattern = "^OCE_CallReport_.*\\.dta$"))
-old_panels$date_in_name <- as.Date(ifelse(grepl("[0-9]{8}", old_panels$file),
-                                          sub("^.*?([0-9]{8}).*$", "\\1", old_panels$file, perl = TRUE), NA_character_), format = "%Y%m%d")
-old_panels$note <- ifelse(is.na(old_panels$date_in_name), "not copied: no date in the name", "not copied: older")
-if (any(!is.na(old_panels$date_in_name))) {
-  old_panels$note[which(old_panels$date_in_name == max(old_panels$date_in_name, na.rm = TRUE))] <- "TO COPY (the latest date)"
+quarter_in_name <- ifelse(grepl("[0-9]{4}[Qq][1-4]", old_panels$file),
+                          toupper(sub("^.*?([0-9]{4}[Qq][1-4]).*$", "\\1", old_panels$file, perl = TRUE)), NA_character_)
+date_in_name    <- as.Date(ifelse(grepl("[0-9]{8}", old_panels$file),
+                                  sub("^.*?([0-9]{8}).*$", "\\1", old_panels$file, perl = TRUE), NA_character_), format = "%Y%m%d")
+old_panels$quarter_from_name <- ifelse(!is.na(quarter_in_name), quarter_in_name,
+                                       ifelse(is.na(date_in_name), NA_character_,
+                                              paste0(format(date_in_name, "%Y"), "Q", (as.integer(format(date_in_name, "%m")) - 1) %/% 3 + 1)))
+quarter_number  <- as.integer(substr(old_panels$quarter_from_name, 1, 4)) * 4 + as.integer(substr(old_panels$quarter_from_name, 6, 6))
+old_panels$note <- ifelse(is.na(quarter_number), "not copied: the name says no quarter", "not copied: older")
+if (any(!is.na(quarter_number))) {
+  old_panels$note[which(quarter_number == max(quarter_number, na.rm = TRUE))] <- "TO COPY (the latest quarter)"
 }
 cat("  OCE panels in", OLD_DATA, ":", nrow(old_panels), "\n")
 if (nrow(old_panels) > 0) print(old_panels, row.names = FALSE)                                 ## LOOK
-newest_panel <- old_panels$file[old_panels$note == "TO COPY (the latest date)"]
-if (length(newest_panel) == 0) newest_panel <- "OCE_CallReport_YYYYMMDD.dta"          # none there: reported in C0.4
+newest_panel <- old_panels$file[old_panels$note == "TO COPY (the latest quarter)"]
+if (length(newest_panel) == 0) newest_panel <- "OCE_CallReport_YYYYqN.dta"            # none there: reported in C0.4
 reference_files <- list.files(file.path(OLD_DATA, "reference"))
 if (length(reference_files) == 0) reference_files <- "legacy_rural_cus_2026Q1.csv"
 RAW_FILES <- c("2024-urban-influence-codes.csv", "2013-urban-influence-codes.xls", "erscountytypology2025edition.csv",
@@ -92,7 +100,7 @@ quarterly_files <- list.files(file.path(OLD_DATA, "branch_files"), pattern = "^(
 zip_files       <- if (COPY_NCUA_ZIPS) list.files(file.path(OLD_DATA, "raw", "ncua_zips"), pattern = "\\.zip$", ignore.case = TRUE) else character(0)
 
 to_copy <- data.frame(
-  what   = c(rep("OCE panel (latest date in the name)", length(newest_panel)), "Stata FIPS crosswalk (CORE)", rep("reference file", length(reference_files)),
+  what   = c(rep("OCE panel (latest quarter in the name)", length(newest_panel)), "Stata FIPS crosswalk (CORE)", rep("reference file", length(reference_files)),
              rep("public file read by 02-07", length(RAW_FILES)), rep("FDIC Summary of Deposits", length(sod_files)),
              rep("ACS table", length(acs_files)), rep("branch / FOICU / ATM file", length(quarterly_files)),
              rep("NCUA quarterly ZIP", length(zip_files))),
