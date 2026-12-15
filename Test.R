@@ -1,1 +1,2 @@
+cr |> left_join(county |> select(fips, county_state = state), by = "fips") |> filter(!is.na(county_state), state != county_state) |> summarise(rows = n(), credit_unions = n_distinct(cu_number), rows_2026Q1 = sum(qidx == max(cr$qidx)))
 cr |> left_join(county |> select(fips, county_state = state), by = "fips") |> filter(!is.na(county_state), state != county_state) |> group_by(cu_number, state, county_state, fips) |> summarise(first = quarter_label(min(qidx)), last = quarter_label(max(qidx)), quarters = n(), .groups = "drop") |> print(n = 60)
