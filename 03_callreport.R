@@ -207,16 +207,13 @@ check_expected("county0_cus_2020Q2_2021Q1", nrow(blank_cus_2020), "L3-CR-13")
 check_expected("county0_rows_after_fill", blank_rows_after, "L3-CR-14")
 rm(filled_down, filled_up)
 
-## M2.5  Headquarters county and the rural flags ------------------------------------------
+## M2.5  Headquarters county ------------------------------------------------------------
 ## WHAT: fips = state code + county code (5 digits); retired codes become
-## current ones, Alaska is folded (geography.R). The flags come from
-## county_series: rural (= rural_2024), rural_2013, the adjacency class and the
-## scope (state_or_dc / puerto_rico / island_area). Connecticut is never rural:
-## its old county codes are not in the 2024 table, so they are set to 0 here.
-## Rows whose county is still unknown are listed by reason and dropped.
-## CHECK: the dropped rows are a tiny share; the rural series has no dip in
-## 2020-2021 (the blanks used to make about 30 rural credit unions vanish).
-block("M2.5", "Headquarters county and the rural flags")
+## current ones, Alaska is folded (geography.R), and the Alaska areas split in
+## 2007-2008 are given their successor. M2.5b then places the codes that are not
+## a county, and M2.5c adds the rural flags.
+## CHECK: R03-24 (the Alaska splits).
+block("M2.5", "Headquarters county")
 cr <- cr |>
   mutate(fips = ifelse(is.na(state_code) | is.na(county_code), NA_character_, sprintf("%02d%03d", state_code, county_code)),
          fips = fold_alaska(fix_old_fips(fips)))
@@ -237,7 +234,100 @@ review("R03-24", "Credit unions reporting a county code of an Alaska area split 
 cr <- cr |>
   left_join(split_cus |> select(cu_number, old_fips, new_fips), by = c("cu_number", "fips" = "old_fips")) |>
   mutate(fips = coalesce(new_fips, fips)) |>
-  select(-new_fips) |>
+  select(-new_fips)
+
+## M2.5b  Headquarters codes that are not a county ------------------------------------------------
+## WHAT: a few credit unions report a state code and a county code that together
+## are not a county: usually a county code of the neighbouring state across a
+## metro border. Suitland, MD is reported as 11033 (11 = DC), but Prince George's
+## County is 24033; 34061 is New York County with New Jersey's state code.
+## Version 1.0 counted these credit unions in the national totals but placed them
+## in no county. Here each such row is placed, trying in this order:
+##   1. the same credit union's county in its nearest quarter with a real county
+##      (earlier first, as in the county-code fill),
+##   2. its own two-letter state (the panel's "state") with its county code,
+##   3. its ZIP code, when every county of the ZIP has the same rural flags (2024
+##      and 2013), so the choice cannot move a rural count; of those, the county
+##      with most of the ZIP's land (Census ZCTA-county file, as in 04).
+## A row none of the three places is dropped below and listed (R03-06).
+## Connecticut is left alone: its old county codes are real (M2.5 below).
+## CHECK: R03-28 lists every credit union placed, with the code it reported, its
+## city, state and ZIP, and the county it is given: the county must be where the
+## city is.
+block("M2.5b", "Headquarters codes that are not a county")
+STATE_FIPS <- county |> distinct(state_letters = state, state_fips = substr(fips, 1, 2)) |>   # "MD" -> "24"
+  distinct(state_letters, .keep_all = TRUE)                                                    # one row a state, so no row of cr can double
+zcta_county_file <- download_file("https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt",
+                                  file.path(CACHE_DIR, "tab20_zcta520_county20_natl.txt"))
+zip_county_hq <- read_text_file(zcta_county_file, sep = "|") |>
+  filter(GEOID_ZCTA5_20 != "", GEOID_COUNTY_20 != "") |>
+  transmute(zip5 = GEOID_ZCTA5_20, fips_zip = fold_alaska(fix_old_fips(GEOID_COUNTY_20)), land = as.numeric(AREALAND_PART)) |>
+  inner_join(county_series |> select(fips_zip = fips, rural24, rural13), by = "fips_zip") |>
+  group_by(zip5) |>
+  filter(n_distinct(rural24) == 1, n_distinct(rural13) == 1) |>        # every county of the ZIP rural, or every one not
+  slice_max(land, n = 1, with_ties = FALSE) |>                        # then the county with most of the ZIP's land
+  ungroup() |>
+  select(zip5, fips_zip)
+rows_before_placing <- nrow(cr)
+cr <- cr |>
+  arrange(cu_number, qidx) |>
+  mutate(fips_reported = fips,
+         not_a_county  = !is.na(fips) & !fips %in% county_series$fips & !substr(fips, 1, 2) %in% CONNECTICUT_FIPS,
+         fips_nearest  = if_else(not_a_county, NA_character_, fips),
+         state_letters = toupper(trimws(as.character(state))),
+         zip5          = if_else(grepl("^[0-9]{5}$", trimws(as.character(zip_code_char5))), trimws(as.character(zip_code_char5)), NA_character_)) |>
+  group_by(cu_number) |>
+  tidyr::fill(fips_nearest, .direction = "downup") |>                 # 1. the nearest quarter with a real county
+  ungroup() |>
+  left_join(STATE_FIPS, by = "state_letters") |>
+  left_join(zip_county_hq, by = "zip5") |>
+  mutate(fips_own_state = if_else(is.na(state_fips) | is.na(fips), NA_character_, fold_alaska(fix_old_fips(paste0(state_fips, substr(fips, 3, 5))))),
+         fips_own_state = if_else(fips_own_state %in% county_series$fips, fips_own_state, NA_character_),   # 2. its own state
+         how_placed = case_when(!not_a_county          ~ NA_character_,
+                                !is.na(fips_nearest)    ~ "nearest quarter with a real county",
+                                !is.na(fips_own_state)  ~ "own two-letter state with its county code",
+                                !is.na(fips_zip)        ~ "ZIP code (every county of the ZIP has the same rural flags)",   # 3. its ZIP
+                                TRUE                    ~ "NOT PLACED: dropped below"),
+         fips = case_when(how_placed == "nearest quarter with a real county"        ~ fips_nearest,
+                          how_placed == "own two-letter state with its county code" ~ fips_own_state,
+                          startsWith(how_placed, "ZIP code")                        ~ fips_zip,
+                          TRUE                                                      ~ fips),
+         ## a placed row's state code, county code and two-letter state are those of the county it is
+         ## given, so every later use of the state (credit unions in the same state, the territory
+         ## counts) agrees with its county
+         placed      = !is.na(how_placed) & !startsWith(how_placed, "NOT PLACED"),
+         state_code  = if_else(placed, as.integer(substr(fips, 1, 2)), state_code),
+         county_code = if_else(placed, as.integer(substr(fips, 3, 5)), county_code),
+         state       = if_else(placed, county$state[match(fips, county$fips)], as.character(state))) |>
+  as.data.frame()
+HQ_PLACED <- cr |>
+  filter(!is.na(how_placed)) |>
+  group_by(cu_number, fips_reported, how_placed, fips) |>
+  summarise(quarters = n(), first_quarter = quarter_label(min(qidx)), last_quarter = quarter_label(max(qidx)),
+            state = first(state_letters), city = first(city), zip = first(zip5), .groups = "drop") |>
+  left_join(county |> select(fips, county_name), by = "fips") |>
+  mutate(county_name = if_else(startsWith(how_placed, "NOT PLACED"), NA_character_, county_name)) |>
+  select(cu_number, quarters, first_quarter, last_quarter, fips_reported, state, city, zip, how_placed, fips_given = fips, county_name) |>
+  arrange(cu_number, first_quarter) |>
+  as.data.frame()
+review("R03-28", "Headquarters codes that are not a county: where each credit union is placed", HQ_PLACED,
+       "a few credit unions (about 200 credit-union-quarters on the 2026Q1 panel); county_name is the county the city lies in (Suitland, MD -> Prince George's County); no row NOT PLACED, or each one understood", n = 60)
+look(HQ_PLACED |> group_by(how_placed) |> summarise(credit_unions = n_distinct(cu_number), quarters = sum(quarters), .groups = "drop"),
+     "how the codes that are not a county were placed")                                                    ## LOOK
+write.csv(HQ_PLACED, file.path(WORK_DIR, "03_hq_county_placed.csv"), row.names = FALSE)
+check(nrow(cr) == rows_before_placing, "L2-CR-09", "placing the codes that are not a county changes no row count", nrow(cr), rows_before_placing)
+cr <- cr |> select(-fips_reported, -not_a_county, -fips_nearest, -state_letters, -zip5, -state_fips, -fips_zip, -fips_own_state, -how_placed, -placed)
+
+## M2.5c  The rural flags, and the rows still without a county -------------------------------
+## WHAT: the flags come from county_series: rural (= rural_2024), rural_2013,
+## the adjacency class and the scope (state_or_dc / puerto_rico / island_area).
+## Connecticut is never rural: its old county codes are not in the 2024 table,
+## so they are set to 0 here. Rows whose county is still unknown (blank in every
+## quarter, or a code M2.5b could not place) are listed by reason and dropped.
+## CHECK: no dropped rows, or a handful each understood; the rural series has no
+## dip in 2020-2021 (the blanks used to make about 30 rural credit unions vanish).
+block("M2.5c", "The rural flags, and the rows still without a county")
+cr <- cr |>
   left_join(county_series |> select(fips, rural_2024 = rural24, rural_2013 = rural13, adj_class, scope), by = "fips") |>
   mutate(is_connecticut = substr(fips, 1, 2) %in% CONNECTICUT_FIPS,
          rural_2024 = if_else(is_connecticut & is.na(rural_2024), 0L, rural_2024),
@@ -276,11 +366,11 @@ rural_series <- cr |>
   mutate(quarter = quarter_label(qidx), change = rural_all - lag(rural_all))
 review("R03-07", "Rural credit unions by quarter, 2019Q4-2022Q2 (around the blank county codes)",
        rural_series |> select(quarter, rural_all, rural_est, change),
-       "a smooth decline with no dip of about 30 in 2020Q2-2021Q1; rural_est (assets of $1m or more) 565 at 2020Q1 and 549 at 2022Q1, as in v1")
+       "a smooth decline with no dip of about 30 in 2020Q2-2021Q1; rural_all (every size) 565 at 2020Q1 and 549 at 2022Q1, as in v1 (its fill check counted every size); rural_est, the $1m-and-over count, 537 and 531 on the 2026Q1 panel")
 check(all(abs(rural_series$change[-1]) <= 15), "L3-CR-16", "no quarter-to-quarter jump of more than 15 rural credit unions in 2020-2022 (the dip is gone)",
       max(abs(rural_series$change[-1])), "<= 15")
-check_expected("rural_est_2020Q1", rural_series$rural_est[rural_series$quarter == "2020Q1"], "L5-CR-20")
-check_expected("rural_est_2022Q1", rural_series$rural_est[rural_series$quarter == "2022Q1"], "L5-CR-21")
+check_expected("rural_all_2020Q1", rural_series$rural_all[rural_series$quarter == "2020Q1"], "L5-CR-20")   # v1 counted every size here
+check_expected("rural_all_2022Q1", rural_series$rural_all[rural_series$quarter == "2022Q1"], "L5-CR-21")
 
 ## M2.6  Which quarters the panel covers ---------------------------------------------------
 ## WHAT: the first and last quarter; credit unions per quarter. From 2003 on
@@ -698,8 +788,14 @@ check(median(cr$networth_pct, na.rm = TRUE) > 5 & median(cr$networth_pct, na.rm 
       "net worth ratio is in percent (median 5-20)", round(median(cr$networth_pct, na.rm = TRUE), 2))
 check(median(cr$roa_pct, na.rm = TRUE) > 0.1 & median(cr$roa_pct, na.rm = TRUE) < 2, "L3-CR-02",
       "ROA is in percent (median 0.1-2)", round(median(cr$roa_pct, na.rm = TRUE), 3))
-check(mean(!is.na(cr$lns_mbl_part723)) > 0.95, "L3-CR-06", "lns_mbl_part723 (the MBL-cap field) is nearly always filled (%)",
-      round(100 * mean(!is.na(cr$lns_mbl_part723)), 1), "> 95", soft = TRUE)
+## the MBL-cap field starts later than the panel (2004 in the OCE panel: empty in 2000-2003),
+## so it is checked from the first year it is filled
+mbl_by_year <- cr |> group_by(year) |> summarise(pct_filled = 100 * mean(!is.na(lns_mbl_part723)), .groups = "drop")
+MBL_FIRST_YEAR <- if (any(mbl_by_year$pct_filled > 50)) min(mbl_by_year$year[mbl_by_year$pct_filled > 50]) else NA
+mbl_lowest <- if (is.na(MBL_FIRST_YEAR)) NA else round(min(mbl_by_year$pct_filled[mbl_by_year$year >= MBL_FIRST_YEAR]), 1)
+check(!is.na(mbl_lowest) && mbl_lowest > 95, "L3-CR-06",
+      paste0("lns_mbl_part723 (the MBL-cap field) is filled in every year from its first, ", MBL_FIRST_YEAR, " (% in the emptiest of those years)"),
+      mbl_lowest, "> 95", soft = TRUE)
 check(median(cr$g_assets, na.rm = TRUE) > 0 & median(cr$g_assets, na.rm = TRUE) < 10, "L3-CR-07",
       "median annual asset growth is plausible (0-10%)", round(median(cr$g_assets, na.rm = TRUE), 2))
 check(sum(cu$has_gap) / nrow(cu) < 0.05, "L3-CU-01", "fewer than 5% of credit unions have a missing quarter inside their span", sum(cu$has_gap))
@@ -833,8 +929,9 @@ block("M2.14", "Codebook lines")
 RAW_MEANINGS <- c(
   cu_number = "NCUA charter number (changes on charter conversions)", join_number = "NCUA join number (successor pointers refer to it)",
   year = "calendar year of the Call Report cycle", quarter = "quarter (1-4) of the cycle", cycle_date = "Call Report cycle date",
-  state = "state of the headquarters", state_code = "state FIPS of the headquarters (0 read as blank; filled from the nearest quarter)",
-  county_code = "county FIPS (3 digits) of the headquarters (0 read as blank; filled from the nearest quarter, M2.4)",
+  state = "state of the headquarters (that of the county given in M2.5b where the reported codes were not a county)",
+  state_code = "state FIPS of the headquarters (0 read as blank; filled from the nearest quarter, M2.4; where state and county code were not a county, that of the county given, M2.5b)",
+  county_code = "county FIPS (3 digits) of the headquarters (0 read as blank; filled from the nearest quarter, M2.4; where state and county code were not a county, that of the county given, M2.5b)",
   city = "headquarters city", zip_code_char5 = "headquarters ZIP (5 digits)",
   year_opened_cu030 = "year the credit union opened (FOICU, via the OCE panel); used for start-ups",
   cu_type = "charter type: 1 federal, 2 federally insured state (3, privately insured, is excluded by universe.R)",
@@ -843,7 +940,7 @@ RAW_MEANINGS <- c(
   members_pot = "potential members (field of membership)", fte = "full-time equivalent employees", dep_tot = "total shares and deposits, dollars",
   networth = "net worth ratio as reported (see networth_pct)", networth_tot = "net worth, dollars", pcanetworth = "PCA net worth ratio",
   subdebt = "subordinated debt, dollars", lns_tot = "total loans, dollars",
-  lns_mbl_part723 = "member business loans under Part 723: the field the statutory cap applies to",
+  lns_mbl_part723 = "member business loans under Part 723: the field the statutory cap applies to (empty before 2004 in the OCE panel)",
   roa = "return on average assets as reported (see roa_pct)", netmarg = "net margin", netintmrg = "net interest margin",
   costfds = "cost of funds", yldavgloans = "yield on average loans", chg_tot_ratio = "net charge-off ratio", netchgoffs = "net charge-offs, dollars",
   outcome = "exit outcome code as reported (labels in CALLREPORT_LABELS)", reason = "exit reason code as reported",

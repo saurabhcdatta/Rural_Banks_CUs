@@ -23,8 +23,8 @@ rural13_cus_2026Q1_all,496,0,FALSE,rural credit unions at 2026Q1 on the 2013 cod
 rural13_cus_2026Q1_est,484,0,FALSE,rural credit unions at 2026Q1 on the 2013 codes -- $1m or more,v1 RQ10
 rural_both_vintages_2026Q1_est,437,0,FALSE,rural on both vintages at 2026Q1 -- $1m or more,v1 RQ10
 rural13_only_2026Q1_est,47,0,FALSE,rural on the 2013 codes only at 2026Q1 -- $1m or more,v1 RQ10
-rural_est_2020Q1,565,0,FALSE,rural credit unions with $1m or more at 2020Q1 (after the county-code fill),v1 Part 2 (fill check)
-rural_est_2022Q1,549,0,FALSE,rural credit unions with $1m or more at 2022Q1 (after the county-code fill),v1 Part 2 (fill check)
+rural_all_2020Q1,565,0,FALSE,rural credit unions at 2020Q1 -- every size (after the county-code fill),v1 Part 2 (fill check; it counted every size)
+rural_all_2022Q1,549,0,FALSE,rural credit unions at 2022Q1 -- every size (after the county-code fill),v1 Part 2 (fill check; it counted every size)
 county0_rows_before_fill,400,60,FALSE,rows with county code 0 or blank before the fill (about 100 CUs x 4 quarters),v1 Part 2
 county0_cus_2020Q2_2021Q1,100,15,FALSE,credit unions with county code 0 in 2020Q2-2021Q1,v1 Part 2
 county0_rural_cus_2020Q2_2021Q1,30,8,FALSE,of them rural once filled,v1 Part 2
