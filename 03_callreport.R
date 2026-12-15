@@ -238,36 +238,54 @@ cr <- cr |>
 
 ## M2.5b  Headquarters codes that are not a county ------------------------------------------------
 ## WHAT: a few credit unions report a state code and a county code that together
-## are not a county: usually a county code of the neighbouring state across a
-## metro border. Suitland, MD is reported as 11033 (11 = DC), but Prince George's
-## County is 24033; 34061 is New York County with New Jersey's state code.
+## are not a county. Most had moved: the city, ZIP and two-letter state were
+## updated, but the county code (or the state code) still belonged to the old
+## place. Credit union 5641, for example, moved from DC to Suitland, MD in 2019;
+## it is reported as 11033 (DC's state code with Prince George's 033), while
+## Suitland is in Prince George's County, MD (24033).
 ## Version 1.0 counted these credit unions in the national totals but placed them
-## in no county. Here each such row is placed, trying in this order:
-##   1. the same credit union's county in its nearest quarter with a real county
-##      (earlier first, as in the county-code fill),
-##   2. its own two-letter state (the panel's "state") with its county code,
-##   3. its ZIP code, when every county of the ZIP has the same rural flags (2024
-##      and 2013), so the choice cannot move a rural count; of those, the county
-##      with most of the ZIP's land (Census ZCTA-county file, as in 04).
-## A row none of the three places is dropped below and listed (R03-06).
-## Connecticut is left alone: its old county codes are real (M2.5 below).
+## in no county. Here each such row is placed by what it reports itself, in
+## this order:
+##   1. its ZIP code (Census ZCTA-county file, as in 04): the ZIP's county in
+##      its reported two-letter state (any state if the ZIP has none there);
+##      if the ZIP covers several, the one with most of the ZIP's land. Used
+##      first only when the ZIP's counties all have the same rural flags
+##      (2024 and 2013), so the choice cannot move a rural count;
+##   2. its own two-letter state with its county code;
+##   3. its ZIP, when the ZIP's counties differ in rural flags (marked "check");
+##   4. its own two-letter state, if that state has one county (DC);
+##   5. the same credit union's county in its nearest quarter with a real
+##      county (marked "check" when that is in another state than reported).
+## A row none of these places is dropped below and listed (R03-06).
+## Connecticut is left alone: its old county codes are real (M2.5c).
 ## CHECK: R03-28 lists every credit union placed, with the code it reported, its
 ## city, state and ZIP, and the county it is given: the county must be where the
-## city is.
+## city is. Look hardest at the rows marked "check".
 block("M2.5b", "Headquarters codes that are not a county")
 STATE_FIPS <- county |> distinct(state_letters = state, state_fips = substr(fips, 1, 2)) |>   # "MD" -> "24"
   distinct(state_letters, .keep_all = TRUE)                                                    # one row a state, so no row of cr can double
+ONE_COUNTY_STATES <- county |> count(state_letters = state, name = "counties") |> filter(counties == 1) |>
+  left_join(county |> select(state_letters = state, fips_only_county = fips), by = "state_letters") |>
+  select(state_letters, fips_only_county)                                                      # DC -> 11001 (and any territory with one)
 zcta_county_file <- download_file("https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt",
                                   file.path(CACHE_DIR, "tab20_zcta520_county20_natl.txt"))
-zip_county_hq <- read_text_file(zcta_county_file, sep = "|") |>
+zip_counties <- read_text_file(zcta_county_file, sep = "|") |>
   filter(GEOID_ZCTA5_20 != "", GEOID_COUNTY_20 != "") |>
   transmute(zip5 = GEOID_ZCTA5_20, fips_zip = fold_alaska(fix_old_fips(GEOID_COUNTY_20)), land = as.numeric(AREALAND_PART)) |>
   inner_join(county_series |> select(fips_zip = fips, rural24, rural13), by = "fips_zip") |>
-  group_by(zip5) |>
-  filter(n_distinct(rural24) == 1, n_distinct(rural13) == 1) |>        # every county of the ZIP rural, or every one not
-  slice_max(land, n = 1, with_ties = FALSE) |>                        # then the county with most of the ZIP's land
+  left_join(county |> select(fips_zip = fips, zip_state = state), by = "fips_zip")
+zip_in_state <- zip_counties |>                                        # the ZIP's county in a given state
+  group_by(zip5, zip_state) |>
+  mutate(mixed = n_distinct(rural24) > 1 | n_distinct(rural13) > 1) |>
+  slice_max(land, n = 1, with_ties = FALSE) |>
   ungroup() |>
-  select(zip5, fips_zip)
+  select(zip5, state_letters = zip_state, fips_zip_in_state = fips_zip, mixed_in_state = mixed)
+zip_any_state <- zip_counties |>                                       # the ZIP's county, any state
+  group_by(zip5) |>
+  mutate(mixed = n_distinct(rural24) > 1 | n_distinct(rural13) > 1) |>
+  slice_max(land, n = 1, with_ties = FALSE) |>
+  ungroup() |>
+  select(zip5, fips_zip_any = fips_zip, mixed_any = mixed)
 rows_before_placing <- nrow(cr)
 cr <- cr |>
   arrange(cu_number, qidx) |>
@@ -277,21 +295,30 @@ cr <- cr |>
          state_letters = toupper(trimws(as.character(state))),
          zip5          = if_else(grepl("^[0-9]{5}$", trimws(as.character(zip_code_char5))), trimws(as.character(zip_code_char5)), NA_character_)) |>
   group_by(cu_number) |>
-  tidyr::fill(fips_nearest, .direction = "downup") |>                 # 1. the nearest quarter with a real county
+  tidyr::fill(fips_nearest, .direction = "downup") |>                 # the nearest quarter with a real county
   ungroup() |>
   left_join(STATE_FIPS, by = "state_letters") |>
-  left_join(zip_county_hq, by = "zip5") |>
-  mutate(fips_own_state = if_else(is.na(state_fips) | is.na(fips), NA_character_, fold_alaska(fix_old_fips(paste0(state_fips, substr(fips, 3, 5))))),
-         fips_own_state = if_else(fips_own_state %in% county_series$fips, fips_own_state, NA_character_),   # 2. its own state
-         how_placed = case_when(!not_a_county          ~ NA_character_,
-                                !is.na(fips_nearest)    ~ "nearest quarter with a real county",
-                                !is.na(fips_own_state)  ~ "own two-letter state with its county code",
-                                !is.na(fips_zip)        ~ "ZIP code (every county of the ZIP has the same rural flags)",   # 3. its ZIP
-                                TRUE                    ~ "NOT PLACED: dropped below"),
-         fips = case_when(how_placed == "nearest quarter with a real county"        ~ fips_nearest,
-                          how_placed == "own two-letter state with its county code" ~ fips_own_state,
-                          startsWith(how_placed, "ZIP code")                        ~ fips_zip,
-                          TRUE                                                      ~ fips),
+  left_join(ONE_COUNTY_STATES, by = "state_letters") |>
+  left_join(zip_in_state, by = c("zip5", "state_letters")) |>
+  left_join(zip_any_state, by = "zip5") |>
+  mutate(fips_zip  = coalesce(fips_zip_in_state, fips_zip_any),
+         zip_mixed = if_else(!is.na(fips_zip_in_state), mixed_in_state, mixed_any),
+         fips_own_state = if_else(is.na(state_fips) | is.na(fips), NA_character_, fold_alaska(fix_old_fips(paste0(state_fips, substr(fips, 3, 5))))),
+         fips_own_state = if_else(fips_own_state %in% county_series$fips, fips_own_state, NA_character_),
+         nearest_elsewhere = !is.na(fips_nearest) & !is.na(state_fips) & substr(fips_nearest, 1, 2) != state_fips,
+         how_placed = case_when(!not_a_county                         ~ NA_character_,
+                                !is.na(fips_zip) & !zip_mixed          ~ "1 ZIP code",
+                                !is.na(fips_own_state)                 ~ "2 own two-letter state with its county code",
+                                !is.na(fips_zip)                       ~ "3 ZIP code -- check: its counties differ in rural flags",
+                                !is.na(fips_only_county)               ~ "4 own state, which has one county",
+                                !is.na(fips_nearest) & !nearest_elsewhere ~ "5 nearest quarter with a real county",
+                                !is.na(fips_nearest)                   ~ "5 nearest quarter with a real county -- check: another state than reported",
+                                TRUE                                   ~ "NOT PLACED: dropped below"),
+         fips = case_when(startsWith(how_placed, "1 ") | startsWith(how_placed, "3 ") ~ fips_zip,
+                          startsWith(how_placed, "2 ")                               ~ fips_own_state,
+                          startsWith(how_placed, "4 ")                               ~ fips_only_county,
+                          startsWith(how_placed, "5 ")                               ~ fips_nearest,
+                          TRUE                                                       ~ fips),
          ## a placed row's state code, county code and two-letter state are those of the county it is
          ## given, so every later use of the state (credit unions in the same state, the territory
          ## counts) agrees with its county
@@ -311,12 +338,17 @@ HQ_PLACED <- cr |>
   arrange(cu_number, first_quarter) |>
   as.data.frame()
 review("R03-28", "Headquarters codes that are not a county: where each credit union is placed", HQ_PLACED,
-       "a few credit unions (about 200 credit-union-quarters on the 2026Q1 panel); county_name is the county the city lies in (Suitland, MD -> Prince George's County); no row NOT PLACED, or each one understood", n = 60)
+       "about 20 credit unions (about 200 credit-union-quarters on the 2026Q1 panel), most of them placed by their ZIP; county_name is the county the city lies in (5641 SUITLAND, MD -> Prince George's County; 5321 Monroe Township, NJ -> Middlesex County; 67425 Corsicana -> Navarro County, TX); every row marked check looked at; no row NOT PLACED, or each one understood", n = 60)
 look(HQ_PLACED |> group_by(how_placed) |> summarise(credit_unions = n_distinct(cu_number), quarters = sum(quarters), .groups = "drop"),
      "how the codes that are not a county were placed")                                                    ## LOOK
 write.csv(HQ_PLACED, file.path(WORK_DIR, "03_hq_county_placed.csv"), row.names = FALSE)
+check(!any(startsWith(HQ_PLACED$how_placed, "NOT PLACED")), "L3-CR-20",
+      "every headquarters code that is not a county is placed (credit unions left NOT PLACED; they would be dropped)",
+      n_distinct(HQ_PLACED$cu_number[startsWith(HQ_PLACED$how_placed, "NOT PLACED")]), 0)
 check(nrow(cr) == rows_before_placing, "L2-CR-09", "placing the codes that are not a county changes no row count", nrow(cr), rows_before_placing)
-cr <- cr |> select(-fips_reported, -not_a_county, -fips_nearest, -state_letters, -zip5, -state_fips, -fips_zip, -fips_own_state, -how_placed, -placed)
+cr <- cr |> select(-fips_reported, -not_a_county, -fips_nearest, -state_letters, -zip5, -state_fips, -fips_only_county,
+                   -fips_zip_in_state, -mixed_in_state, -fips_zip_any, -mixed_any, -fips_zip, -zip_mixed, -fips_own_state,
+                   -nearest_elsewhere, -how_placed, -placed)
 
 ## M2.5c  The rural flags, and the rows still without a county -------------------------------
 ## WHAT: the flags come from county_series: rural (= rural_2024), rural_2013,
