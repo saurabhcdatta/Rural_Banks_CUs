@@ -9,7 +9,7 @@ cus_2026Q1_type1,2672,0,TRUE,federal credit unions (type 1) at 2026Q1,v1 Part 2
 cus_2026Q1_type2,1578,0,TRUE,federally insured state credit unions (type 2) at 2026Q1,v1 Part 2
 type3_2026Q1,86,0,FALSE,privately insured (type 3) credit unions in the raw panel at 2026Q1 (removed by the gate),v1 7 Oct
 type3_rural_2026Q1,5,0,FALSE,of them in rural counties (the five inside the withdrawn 468),v1 7 Oct
-est_sample_cus_2026Q1,4118,0,TRUE,credit unions with assets of $1m or more at 2026Q1,v1 RQ10 notes
+est_sample_cus_2026Q1,4120,0,TRUE,credit unions with assets of $1m or more at 2026Q1,v1 RQ10 notes said 4118: it left out CU 266 (Washington DC) and CU 5641 (Suitland MD) whose headquarters codes were not a county; M2.5b places them (15 Dec)
 rural_cus_2026Q1_all,474,0,TRUE,rural credit unions at 2026Q1 -- every size (the institution count),v1 4 Oct
 rural_cus_2026Q1_states,467,0,TRUE,rural credit unions at 2026Q1 in the 50 states + DC -- every size,v1 4 Oct
 rural_cus_2026Q1_territories,7,0,TRUE,rural credit unions at 2026Q1 in the territories (5 Virgin Islands + 2 Guam),v1 4 Oct
