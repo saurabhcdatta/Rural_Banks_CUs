@@ -1,1 +1,1 @@
-"rural_all_2020Q1" %in% read.csv(file.path(CODE_DIR, "expected_values.csv"))$key
+cr |> filter(cu_number == 22458 | trimws(zip_code_char5) == "29716") |> group_by(cu_number, state, fips, city) |> summarise(first = quarter_label(min(qidx)), last = quarter_label(max(qidx)), quarters = n(), .groups = "drop")
