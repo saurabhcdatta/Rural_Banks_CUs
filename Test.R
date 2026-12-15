@@ -1,1 +1,1 @@
-cr |> filter(cu_number == 22458 | trimws(zip_code_char5) == "29716") |> group_by(cu_number, state, fips, city) |> summarise(first = quarter_label(min(qidx)), last = quarter_label(max(qidx)), quarters = n(), .groups = "drop")
+cr |> left_join(county |> select(fips, county_state = state), by = "fips") |> filter(!is.na(county_state), state != county_state) |> group_by(cu_number, state, county_state, fips) |> summarise(first = quarter_label(min(qidx)), last = quarter_label(max(qidx)), quarters = n(), .groups = "drop") |> print(n = 60)
