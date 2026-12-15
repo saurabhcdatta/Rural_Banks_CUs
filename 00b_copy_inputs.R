@@ -13,7 +13,8 @@
 ##
 ## WHAT IT DOES
 ##   Creates the new folder's data folders and COPIES:
-##     data/                 the NEWEST OCE panel (OCE_CallReport_YYYYMMDD.dta, about 4.8 GB)
+##     data/                 the OCE panel whose name carries the latest date
+##                           (OCE_CallReport_YYYYMMDD.dta, about 4.8 GB)
 ##                           and the Stata FIPS crosswalk (CORE: never substitute it)
 ##     data/reference/       the 7 Oct list of the 463 (legacy_rural_cus_2026Q1.csv)
 ##     data/raw/             the ERS and Census files that 02-07 read
@@ -59,11 +60,24 @@ print(data.frame(folder = c("old", "new"), path = c(OLD_ROOT, NEW_ROOT), exists 
 
 ## C0.2  What to copy ---------------------------------------------------------------------
 ## WHAT: one line per file: where it sits in the old folder (from) and where it
-## goes (to). Only the NEWEST OCE panel is copied: the build reads the newest.
+## goes (to). Of the OCE panels, only the one whose NAME carries the latest date
+## is copied (the one 01_setup.R will use); a name with no date -- a copy or a
+## backup -- is never copied. (Two panels with the same latest date are both
+## copied; 01_setup.R then asks you to keep one.)
 ## A file the old folder lacks still gets a line, so C0.4 can name it.
-## CHECK: the number of lines of each kind looks right (about 64 branch, 64 FOICU
-## and 55 ATM files; one SOD file a year).
-newest_panel <- tail(sort(list.files(OLD_DATA, pattern = "^OCE_CallReport_.*\\.dta$")), 1)
+## CHECK: the panel marked TO COPY is the one you mean (OCE_CallReport_20260331.dta
+## for 2026Q1); the number of lines of each kind looks right (about 64 branch,
+## 64 FOICU and 55 ATM files; one SOD file a year).
+old_panels <- data.frame(file = list.files(OLD_DATA, pattern = "^OCE_CallReport_.*\\.dta$"))
+old_panels$date_in_name <- as.Date(ifelse(grepl("[0-9]{8}", old_panels$file),
+                                          sub("^.*?([0-9]{8}).*$", "\\1", old_panels$file, perl = TRUE), NA_character_), format = "%Y%m%d")
+old_panels$note <- ifelse(is.na(old_panels$date_in_name), "not copied: no date in the name", "not copied: older")
+if (any(!is.na(old_panels$date_in_name))) {
+  old_panels$note[which(old_panels$date_in_name == max(old_panels$date_in_name, na.rm = TRUE))] <- "TO COPY (the latest date)"
+}
+cat("  OCE panels in", OLD_DATA, ":", nrow(old_panels), "\n")
+if (nrow(old_panels) > 0) print(old_panels, row.names = FALSE)                                 ## LOOK
+newest_panel <- old_panels$file[old_panels$note == "TO COPY (the latest date)"]
 if (length(newest_panel) == 0) newest_panel <- "OCE_CallReport_YYYYMMDD.dta"          # none there: reported in C0.4
 reference_files <- list.files(file.path(OLD_DATA, "reference"))
 if (length(reference_files) == 0) reference_files <- "legacy_rural_cus_2026Q1.csv"
@@ -78,11 +92,11 @@ quarterly_files <- list.files(file.path(OLD_DATA, "branch_files"), pattern = "^(
 zip_files       <- if (COPY_NCUA_ZIPS) list.files(file.path(OLD_DATA, "raw", "ncua_zips"), pattern = "\\.zip$", ignore.case = TRUE) else character(0)
 
 to_copy <- data.frame(
-  what   = c("OCE panel (the newest)", "Stata FIPS crosswalk (CORE)", rep("reference file", length(reference_files)),
+  what   = c(rep("OCE panel (latest date in the name)", length(newest_panel)), "Stata FIPS crosswalk (CORE)", rep("reference file", length(reference_files)),
              rep("public file read by 02-07", length(RAW_FILES)), rep("FDIC Summary of Deposits", length(sod_files)),
              rep("ACS table", length(acs_files)), rep("branch / FOICU / ATM file", length(quarterly_files)),
              rep("NCUA quarterly ZIP", length(zip_files))),
-  folder = c("", "", rep("reference", length(reference_files)), rep("raw", length(RAW_FILES)), rep("raw/sod", length(sod_files)),
+  folder = c(rep("", length(newest_panel)), "", rep("reference", length(reference_files)), rep("raw", length(RAW_FILES)), rep("raw/sod", length(sod_files)),
              rep("raw/acs", length(acs_files)), rep("branch_files", length(quarterly_files)), rep("raw/ncua_zips", length(zip_files))),
   file   = c(newest_panel, "fips_national_final_withpostCensus2000updates.dta", reference_files, RAW_FILES, sod_files,
              acs_files, quarterly_files, zip_files))
