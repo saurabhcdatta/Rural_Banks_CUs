@@ -812,13 +812,18 @@ download_file <- function(url, destination) {
 ##   Numbers are converted on purpose, later. The separator is detected.
 ##   latin1 = TRUE for NCUA branch/FOICU files and FDIC files, which contain
 ##   accented letters (e.g. "Dona Ana" and "Anasco" with an n-tilde) written in the Latin-1 code page.
+##   A file that is not there stops with a plain message. (The path goes to
+##   fread as file =, so it is only ever read as a file: given input = instead,
+##   fread runs a missing path that contains a space -- every path on the S:
+##   drive does -- as a Windows command, and fails with a puzzling message.)
 ## ----------------------------------------------------------------------------
 if (!exists("READ_WARNINGS")) READ_WARNINGS <- data.frame(file = character(), warning = character())
 read_text_file <- function(path, latin1 = FALSE, ...) {
+  if (!file.exists(path)) stop("This file is not there: ", path, call. = FALSE)
   ## a warning from the reader (a ragged line, a stray quote) is kept in READ_WARNINGS
   ## (file + message) instead of scrolling past; scripts print it after reading
   withCallingHandlers(
-    data.table::fread(path, colClasses = "character", data.table = FALSE, showProgress = FALSE,
+    data.table::fread(file = path, colClasses = "character", data.table = FALSE, showProgress = FALSE,
                       encoding = if (latin1) "Latin-1" else "unknown", ...),
     warning = function(w) {
       READ_WARNINGS <<- rbind(READ_WARNINGS, data.frame(file = basename(path), warning = substr(conditionMessage(w), 1, 200)))

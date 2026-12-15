@@ -17,7 +17,9 @@
 ##
 ## R0.1  NCUA quarterly ZIPs -> branch_YYYYQn.txt (2010Q3 on), foicu_YYYYQn.txt
 ##       (FOICU_FIRST_QUARTER on: 2000Q2 in Version 2.0, June and December only
-##       before 2003) and atm_YYYYQn.txt ("ATM Locations.txt", 2012Q4 on)
+##       before 2003) and atm_YYYYQn.txt (2012Q4 on). NCUA names the ATM table
+##       "ATM Locations.txt" in most quarters but "ATM.txt" in 21 of them
+##       (2013Q2, 2013Q3, 2014Q2 to 2017Q4, 2018Q4 to 2019Q3): both are taken.
 ##   Every ZIP this block downloads is KEPT in data/raw/ncua_zips as
 ##   call_report_YYYYQn.zip (KEEP_NCUA_ZIPS): the public Call Report build reads
 ##   the FS220 tables from the same ZIPs, and a kept ZIP is never downloaded again.
@@ -75,7 +77,7 @@ for (i in seq_len(nrow(quarters_wanted))) {
   if (is.null(files_inside)) { quarters_wanted$status[i] <- paste("FAILED: the ZIP does not open (delete", basename(zip_file), "and run again)"); next }
   branch_inside <- files_inside[grepl("credit.?union.?branch.?information.*\\.txt$", files_inside, ignore.case = TRUE)][1]
   foicu_inside  <- files_inside[grepl("foicu\\.txt$", files_inside, ignore.case = TRUE)][1]
-  atm_inside    <- files_inside[grepl("atm.?locations.*\\.txt$", files_inside, ignore.case = TRUE)][1]
+  atm_inside    <- files_inside[grepl("atm(.?locations.*)?\\.txt$", files_inside, ignore.case = TRUE)][1]   # "ATM Locations.txt" or "ATM.txt"
   had_branch <- file.exists(branch_out)                               # a file already there is never overwritten:
   had_foicu  <- file.exists(foicu_out)                                # only the missing tables come out of the ZIP
   had_atm    <- file.exists(atm_out)
