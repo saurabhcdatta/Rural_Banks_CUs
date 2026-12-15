@@ -15,7 +15,7 @@
 ##
 ## NEEDS
 ##   01_setup.R run in this session; the NCUA quarterly ZIPs that
-##   00_get_raw_files.R keeps in data/raw/ncua_zips (call_report_YYYYQn.zip)
+##   01b_get_raw_files.R keeps in data/raw/ncua_zips (call_report_YYYYQn.zip)
 ##   for the quarters in QUARTERS_TO_MATCH and, for the average-asset ratios,
 ##   the December before each. A quarter without its ZIP is skipped and said so.
 ##
@@ -65,7 +65,7 @@ zip_of <- function(tag) file.path(NCUA_ZIP_DIR, paste0("call_report_", tag, ".zi
 quarters_ready <- QUARTERS_TO_MATCH[file.exists(zip_of(QUARTERS_TO_MATCH))]
 look(data.frame(quarter = QUARTERS_TO_MATCH, zip_kept = file.exists(zip_of(QUARTERS_TO_MATCH)),
                 december_before_kept = file.exists(zip_of(paste0(as.integer(substr(QUARTERS_TO_MATCH, 1, 4)) - 1, "Q4")))),
-     "the quarters to match, and their ZIPs (run 00_get_raw_files.R to fetch missing ones)")      ## LOOK
+     "the quarters to match, and their ZIPs (run 01b_get_raw_files.R to fetch missing ones)")      ## LOOK
 if (length(quarters_ready) == 0) stop("No kept ZIP for any of ", paste(QUARTERS_TO_MATCH, collapse = ", "), " in ", NCUA_ZIP_DIR)
 
 ## P2.2  The OCE rows of those quarters (read in batches of columns) -----------------------------

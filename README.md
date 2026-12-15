@@ -12,13 +12,37 @@ What's new in 2.0 is in `CHANGES_2026-12-14.md`. In short:
 
 The 9 December version's changes are in `CHANGES_2026-12-08.md`.
 
+## The run order
+
+The file names sort in the order you run them.
+
+**Once, when setting up**
+1. `00a_dir_creation.R` creates the folders.
+2. Unzip the scripts into `code\` and put the inputs in place (section 1).
+3. `00b_copy_inputs.R` copies the inputs from the old folder, only when the study folder moves.
+
+**Every R session**
+4. `01_setup.R`, always first. It takes seconds, and its block M0.7 lists every input.
+5. `01b_get_raw_files.R`, only when that list shows missing branch, FOICU, ATM or SOD files. Run it right after 01, in the same session.
+
+**The build**, one script after another, each run to its last line:
+
+6. `02_counties.R` → `03_callreport.R` → `04_sites.R` → `05_banks.R` → `06_access.R` → `07_coverage.R` → `08_census.R` → `09_exits.R` → `10_local_economy.R` → `11_membership.R` → `12_reconcile.R` → `13_freeze.R` → `14_diff.R`
+
+You can stop after any script and carry on another day. Start the new session with `01_setup.R`, then open the next script.
+
+**Analyses**, in a fresh session: `source(".../15_load_master.R")`. It needs no `01_setup.R`.
+
+**Tools outside the chain**: `P1_profile_oce_panel.R` and `P2_match_public_accounts.R`, after `01_setup.R` (section 14).
+
 ## 1. Set-up (once)
 
-1. Unzip so that the scripts sit in
+1. Run `00a_dir_creation.R` once. It needs no other file of the build, so it can run before anything is unzipped. It creates the 14 folders the build uses (`code/master_dev`, the data folders in the table below, `output`) wherever they aren't there yet, and never touches one that is. It prints what goes in each folder, and lists three easy mistakes: scripts left under an old name, scripts unzipped one level too deep, and QCEW files outside `qcew/`.
+2. Unzip so that the scripts sit in
    `S:/Projects/Rural Coverage/ROAD Act Rural Depository Study/Version2_CU&Banks/Analysis/code/master_dev/`
-   This replaces the 9 December scripts in that folder. The scripts after 08 were renumbered (section 3), so delete the old `09_reconcile.R`, `10_freeze.R`, `11_diff.R` and `12_load_master.R` if they're still there. Your builds (`data/master_dev/`) and sign-offs stay as they are. If the study folder moves, change `ROOT` near the top of `01_setup.R` and `LOADER_ROOT` in `15_load_master.R` (and the two folders at the top of `00_copy_inputs.R`).
-2. If you haven't yet, copy the inputs across once with `00_copy_inputs.R`, run block by block **before** `01_setup.R`. It never overwrites or deletes anything.
-3. Block M0.7 of `01_setup.R` lists every input, says whether it's there, and says what to do if it isn't:
+   This replaces the 9 December scripts in that folder. Some scripts were renumbered or renamed, so delete these old names if they're still there: `09_reconcile.R`, `10_freeze.R`, `11_diff.R` and `12_load_master.R` (now 12 to 15), and `00_dir_creation.R`, `00_copy_inputs.R` and `00_get_raw_files.R` (now `00a_`, `00b_` and `01b_`). `00a_dir_creation.R` lists any it finds. Your builds (`data/master_dev/`) and sign-offs stay as they are. If the study folder moves, change `ROOT` near the top of `01_setup.R` and `LOADER_ROOT` in `15_load_master.R` (and the two folders at the top of `00b_copy_inputs.R`, and `ROOT` in `00a_dir_creation.R`).
+3. If you haven't yet, copy the inputs across once with `00b_copy_inputs.R`, run block by block **before** `01_setup.R`. It never overwrites or deletes anything.
+4. Block M0.7 of `01_setup.R` lists every input, says whether it's there, and says what to do if it isn't:
 
    | input | where |
    |---|---|
@@ -26,8 +50,8 @@ The 9 December version's changes are in `CHANGES_2026-12-08.md`.
    | Stata crosswalk `fips_national_final_withpostCensus2000updates.dta` (core: never substitute it) | `data/` |
    | the 7 October list of the 463, `legacy_rural_cus_2026Q1.csv` | `data/reference/` |
    | ERS County Typology 2025, `erscountytypology2025edition.csv` (save it by hand) | `data/raw/` |
-   | branch files, 2010Q3 on; **FOICU files, 2000Q2 on** (June and December before 2003); ATM files, 2012Q4 on | `data/branch_files/` (`00_get_raw_files.R` fetches them) |
-   | **FDIC Summary of Deposits, `ALL_YYYY.zip`, 2000 on** | `data/raw/sod/` (by hand, or `00_get_raw_files.R`) |
+   | branch files, 2010Q3 on; **FOICU files, 2000Q2 on** (June and December before 2003); ATM files, 2012Q4 on | `data/branch_files/` (`01b_get_raw_files.R` fetches them) |
+   | **FDIC Summary of Deposits, `ALL_YYYY.zip`, 2000 on** | `data/raw/sod/` (by hand, or `01b_get_raw_files.R`) |
    | Census key `CENSUS_API_KEY=...` (ACS fields, SAIPE, tract counts) | `.Renviron` (never in code) |
    | **the local-economy files** (below) | `data/raw/local_economy/` |
    | AgLending `all_in.dta` (optional: farm loans) | set `AG_FILE` in `01_setup.R` (M0.6) |
@@ -96,9 +120,10 @@ The confirmation belongs to the **numbers**, not to the run. When the block runs
 
 | script | module | makes | sandbox time |
 |---|---|---|---|
-| `01_setup.R` | M0 | folders, packages, rules, self-test of the tools, the input list | seconds |
-| `00_copy_inputs.R` | — | once, before 01, when the study folder moves | minutes |
-| `00_get_raw_files.R` | — | only when 01 lists missing files: NCUA branch, FOICU (from 2000Q2) and ATM files; FDIC SOD | — |
+| `00a_dir_creation.R` | — | once, before everything: creates the study's folders and says what goes in each | seconds |
+| `00b_copy_inputs.R` | — | once, before 01, when the study folder moves | minutes |
+| `01_setup.R` | M0 | first in every session: folders, packages, rules, self-test of the tools, the input list | seconds |
+| `01b_get_raw_files.R` | — | right after 01, only when 01 lists missing files: NCUA branch, FOICU (from 2000Q2) and ATM files; FDIC SOD | — |
 | `02_counties.R` | M1 | `county`, `county_series`: rural flags on both vintages, population, area, ERS typology | seconds |
 | `03_callreport.R` | M2 | `cr`, `cu` from 2000. **The universe gate** (type 3 out; June and December only before 2003), **the county-code fill** and the 2000s county codes, entry types, penetration, **the biggest check** | 1 min (+ several for the first read of the real panel) |
 | `04_sites.R` | M3 | `sites`, `offices_q`, `atms`, `atms_q`; **`foicu`** from 2000 with the TOM codes | 2 min |
@@ -254,7 +279,7 @@ If a quarter's ATM file is missing, the build still runs: 01 and 04 WARN, `has_a
 ## 9. A new quarter (for example 2026Q2)
 
 1. Put the new `OCE_CallReport_YYYYMMDD.dta` in `data/`. The newest file is used; the quarter comes from the data.
-2. Run `01_setup.R`. If the inventory lists the new quarter's branch, FOICU or ATM files as missing, run `00_get_raw_files.R`.
+2. Run `01_setup.R`. If the inventory lists the new quarter's branch, FOICU or ATM files as missing, run `01b_get_raw_files.R`.
 3. Run 02 to 14 as usual. The build is named `master_v2026Q2`. `14_diff.R` compares it with the published build using the new-quarter tolerances, then publishes it.
 
 The first 2.0 build is the exception: its window changed (2010Q1 → 2000Q2), so many anchors and tables move. `14_diff.R` says so next to each one. Read `build_diff.csv`, then set `PUBLISH_DESPITE_DRIFT <- TRUE` and run its last two blocks (M10.3 and M10.4) again.
@@ -301,6 +326,6 @@ Everything in this version ran end to end on a synthetic copy of the study folde
 The public build (June 2027) has to reproduce the OCE panel from NCUA's public files. Two tools, run on the VM, collect what that needs without any credit-union-level data leaving it. Both start after `01_setup.R` and write to `output/`. Both are unchanged from 9 December.
 
 - **`P1_profile_oce_panel.R`** writes `output/oce_profile_YYYY-MM-DD/`: every column's type, Stata label and value labels, how full it is each year, quarterly sums and medians (charter types 1–2, and 3 apart), the categories of the coded columns, and diagnostics of the identifiers, gaps, county code 0 and the exit fields. Its value labels of `outcome` and `reason` are what `exit_codes.csv` needs confirming against.
-- **`P2_match_public_accounts.R`** needs the NCUA ZIPs that `00_get_raw_files.R` keeps. For each numeric OCE column it looks for the public account, or ratio of accounts, that reproduces it credit union by credit union, in the quarters you choose (`QUARTERS_TO_MATCH`). It writes `output/oce_recipes_YYYY-MM-DD/recipes.csv`.
+- **`P2_match_public_accounts.R`** needs the NCUA ZIPs that `01b_get_raw_files.R` keeps. For each numeric OCE column it looks for the public account, or ratio of accounts, that reproduces it credit union by credit union, in the quarters you choose (`QUARTERS_TO_MATCH`). It writes `output/oce_recipes_YYYY-MM-DD/recipes.csv`.
 
 Both end with a privacy check. Zip the two folders and send them back.

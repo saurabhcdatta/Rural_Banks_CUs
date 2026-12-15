@@ -32,7 +32,7 @@
 ##   bank ATM variable to keep: the FDIC files used here carry none.
 ##
 ## INPUTS   SOD files in data/raw/sod: ALL_YYYY.zip / .csv saved from FDIC
-##          BankFind, or sod_YYYY.rds from 00_get_raw_files.R (the FDIC API)
+##          BankFind, or sod_YYYY.rds from 01b_get_raw_files.R (the FDIC API)
 ## RUN      after 04_sites.R, block by block.
 ## ============================================================================
 

@@ -34,7 +34,7 @@ Every place where the build asks a person to look and confirm: 116 review points
 *Look for:* every line present, except the optional ones (AgLending, BEA, FHFA: their columns stay empty without them) and the two tract files when CENSUS_API_KEY is set (11 asks the API and saves them); the dates are the vintages you mean (ERS 2024 codes, Census 2020-2024, the 7 Oct list)
 
 **R01-04** (block M0.7): The quarterly and yearly files  
-*Look for:* nothing missing (00_get_raw_files.R fills gaps); branch from 2010Q3, FOICU from 2000Q2 (June and December before 2003), ATM from 2012Q4, all to the panel's quarter; SOD every year from 2000 to last year
+*Look for:* nothing missing (01b_get_raw_files.R fills gaps); branch from 2010Q3, FOICU from 2000Q2 (June and December before 2003), ATM from 2012Q4, all to the panel's quarter; SOD every year from 2000 to last year
 
 ## 02_counties.R (7)
 

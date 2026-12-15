@@ -37,7 +37,7 @@
 ##   * Site ids are REUSED by NCUA: never count openings or closings by site id
 ##     alone (the RQ9 caveat). The flow identity below is a bookkeeping check only.
 ##
-## INPUTS   branch_YYYYQn.txt, foicu_YYYYQn.txt and atm_YYYYQn.txt (00_get_raw_files.R);
+## INPUTS   branch_YYYYQn.txt, foicu_YYYYQn.txt and atm_YYYYQn.txt (01b_get_raw_files.R);
 ##          the Stata crosswalk; two Census ZIP files; cr and cu (03); county (02)
 ## RUN      after 03_callreport.R, block by block. Reading the 180-odd files takes a few minutes.
 ## ============================================================================
@@ -70,7 +70,7 @@ READ_WARNINGS <- READ_WARNINGS[0, ]
 one_quarter_each <- list()
 file_report <- data.frame()
 for (branch_file in branch_files) {
-  register_input(branch_file, "https://ncua.gov/analysis/credit-union-corporate-call-report-data", how = "00_get_raw_files.R")
+  register_input(branch_file, "https://ncua.gov/analysis/credit-union-corporate-call-report-data", how = "01b_get_raw_files.R")
   file_quarter <- label_to_index(sub("^branch_(.*)\\.txt$", "\\1", basename(branch_file)))
   raw <- read_text_file(branch_file, latin1 = TRUE, fill = TRUE) |> clean_names()
   county_candidates <- names(raw)[startsWith(names(raw), "physicaladdresscountyname")]
@@ -316,7 +316,7 @@ review("R04-06", "Every site-quarter by where it ended up, and how its county wa
 ## union's charter type THAT quarter. Every quarter's file is read. The type
 ## is attached to each site of the same quarter. FOICU's count of type 1 and 2
 ## credit unions is also compared with cr, quarter by quarter.
-## VERSION 2.0: FOICU files from 2000 (00_get_raw_files.R; the branch files
+## VERSION 2.0: FOICU files from 2000 (01b_get_raw_files.R; the branch files
 ## start only in 2010Q3), and two more columns: YEAR_OPENED and TOM_CODE, the
 ## type of field of membership (tom_codes.csv says what each code means:
 ## community, associational, occupational = SEG, ...; a reading to confirm).
@@ -327,7 +327,7 @@ block("M3.9", "FOICU: charter types and TOM codes, quarter by quarter")
 foicu_files <- sort(list.files(BRANCH_DIR, pattern = "^foicu_[0-9]{4}Q[1-4]\\.txt$", full.names = TRUE))
 foicu_each <- list()
 for (foicu_file in foicu_files) {
-  register_input(foicu_file, "NCUA Call Report ZIP (FOICU.txt)", how = "00_get_raw_files.R")
+  register_input(foicu_file, "NCUA Call Report ZIP (FOICU.txt)", how = "01b_get_raw_files.R")
   raw <- read_text_file(foicu_file, latin1 = TRUE, fill = TRUE) |> clean_names()
   if (!"cu_type" %in% names(raw)) stop("FOICU file ", basename(foicu_file), " has no CU_TYPE column. Columns: ", paste(names(raw), collapse = ", "))
   foicu_each[[basename(foicu_file)]] <- data.frame(
@@ -428,7 +428,7 @@ atm_rows <- data.frame(cu_number = integer(), site_id = integer(), qidx = intege
                        city = character(), state = character(), zip5 = character(), county_name = character(), country = character())
 atm_file_report <- data.frame()
 for (atm_file in atm_files) {
-  register_input(atm_file, "https://ncua.gov/analysis/credit-union-corporate-call-report-data", how = "00_get_raw_files.R")
+  register_input(atm_file, "https://ncua.gov/analysis/credit-union-corporate-call-report-data", how = "01b_get_raw_files.R")
   file_quarter <- label_to_index(sub("^atm_(.*)\\.txt$", "\\1", basename(atm_file)))
   raw <- read_text_file(atm_file, latin1 = TRUE, fill = TRUE) |> clean_names()
   missing_columns <- setdiff(c("cu_number", "siteid", "physicaladdressstatecode", "physicaladdresspostalcode"), names(raw))

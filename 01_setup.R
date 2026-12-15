@@ -23,9 +23,15 @@
 ##       them from there. So you can stop after any script, close R, and carry
 ##       on tomorrow: run this file, then open the next script.
 ##
-## THE SCRIPTS  (Version 2.0 added 09, 10 and 11; the four after them moved up by three)
+## THE RUN ORDER  (the file names sort in this order; Version 2.0 added 09, 10 and 11)
+##   ONCE, when setting up:
+##   00a_dir_creation      creates the study's folders and says what goes in each
+##   00b_copy_inputs       copies the inputs from the old folder (only when the study folder moves)
+##   EVERY R SESSION, FIRST:
 ##   01_setup       (M0)  this file: folders, packages, the rules, the tools, the input list
-##   00_get_raw_files     only when 01 says files are missing: NCUA branch/FOICU/ATM files, FDIC SOD
+##   ONLY WHEN 01's INPUT LIST SHOWS MISSING FILES, right after 01 in the same session:
+##   01b_get_raw_files     NCUA branch, FOICU and ATM files; FDIC SOD
+##   THE BUILD, one script after another (a new session starts again with 01_setup):
 ##   02_counties    (M1)  county: rural flags (2024 and 2013 codes), population, area, ERS typology
 ##   03_callreport  (M2)  cr (one row per credit union per quarter, 2000 on) and cu (one row per credit union)
 ##                        -- THE UNIVERSE GATE (type 3 out) and THE BIGGEST CHECK (474 / the 463)
@@ -46,6 +52,7 @@
 ##   12_reconcile   (M4)  do the tables agree; entry types; the ANCHORS            (was 09)
 ##   13_freeze      (M5)  the versioned build folder, manifest, codebook            (was 10)
 ##   14_diff        (M10) compares with the previous build; publishes            (was 11)
+##   ANALYSES, in a fresh session (no 01 needed):
 ##   15_load_master       what every analysis runs first: loads the published build (was 12)
 ##
 ## THE FILES THAT HOLD THE RULES  (nothing else may define these things)
@@ -69,7 +76,7 @@
 ## Since 9 December 2026 the study folder is on the S: drive (File Explorer shows
 ## it as "ECONOMIST (\\HQWINFS1)"); until then it was C:/Users/sdatta/OneDrive - NCUA/Rural_CUs.
 ## Under ROOT:  code/master_dev (these scripts), data (inputs, work folder,
-## builds), output. 01 creates the folders; 00_copy_inputs.R copies the inputs
+## builds), output. 01 creates the folders; 00b_copy_inputs.R copies the inputs
 ## across from the old folder, once.
 ROOT <- "S:/Projects/Rural Coverage/ROAD Act Rural Depository Study/Version2_CU&Banks/Analysis"
 if (exists("ROOT_FOR_TESTING")) ROOT <- ROOT_FOR_TESTING      # used only by the sandbox tests
@@ -344,7 +351,7 @@ review("R01-04", "The quarterly and yearly files", data.frame(
                 paste(head(setdiff(wanted_foicu_quarters, foicu_quarters), 8), collapse = " "),
                 paste(head(setdiff(wanted_atm_quarters, atm_quarters), 8), collapse = " "),
                 paste(setdiff(SOD_FIRST_YEAR:(as.integer(substr(PANEL_QUARTER_GUESS, 1, 4)) - 1), sod_years), collapse = " "))),
-  "nothing missing (00_get_raw_files.R fills gaps); branch from 2010Q3, FOICU from 2000Q2 (June and December before 2003), ATM from 2012Q4, all to the panel's quarter; SOD every year from 2000 to last year")
+  "nothing missing (01b_get_raw_files.R fills gaps); branch from 2010Q3, FOICU from 2000Q2 (June and December before 2003), ATM from 2012Q4, all to the panel's quarter; SOD every year from 2000 to last year")
 acs_ready <- Sys.getenv("CENSUS_API_KEY") != "" | length(list.files(ACS_DIR, pattern = "^ACSDT5Y.*-Data\\.csv$")) > 0
 cat("  Census ACS (08):", if (acs_ready) "API key or saved CSVs present" else
       "MISSING -> put CENSUS_API_KEY=... in .Renviron (never in code), or save the tables into data/raw/acs", "\n")   ## LOOK
@@ -368,4 +375,4 @@ check(length(setdiff(wanted_atm_quarters, atm_quarters)) == 0, "L1-IN-22",
 ## with start_script(), need() and ends with finish_script().
 block("M0.8", "Finish")
 finish_script()
-cat("\nNext: 02_counties.R  (or 00_get_raw_files.R first if the inventory shows missing branch, FOICU, ATM or SOD files)\n")
+cat("\nNext: 02_counties.R  (or 01b_get_raw_files.R first if the inventory shows missing branch, FOICU, ATM or SOD files)\n")
